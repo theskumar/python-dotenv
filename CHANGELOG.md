@@ -23,6 +23,10 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - `load_dotenv`, `dotenv_values`, `get_key`, `set_key`, `unset_key` and the CLI `--file` option now expand a leading `~` to the user's home directory by [@veeceey] in [#615]
 - `find_dotenv` and the IPython `%dotenv` magic now expand a leading `~` in the file name by [@theskumar] in [#714]
 
+### Security
+
+- `dotenv list --format=shell` and `--format=export` printed keys unquoted, so a crafted key in a `.env` file could run shell commands when the output was passed to `eval`. These formats now skip keys that are not valid shell variable names (`[A-Za-z_][A-Za-z0-9_]*`) and name them on stderr; `--format=json` still lists every key. Reported by [@iam-niranjan] in [GHSA-3f4c-pq79-c39p] (CVE-2026-142609)
+
 ## [1.2.4] - 2026-10-01
 
 ### Fixed
@@ -478,6 +482,7 @@ os.PathLike]` instead of just `os.PathLike` (#347 by [@bbc2]).
 [#711]: https://github.com/theskumar/python-dotenv/pull/711
 [#714]: https://github.com/theskumar/python-dotenv/pull/714
 [#764]: https://github.com/theskumar/python-dotenv/pull/764
+[GHSA-3f4c-pq79-c39p]: https://github.com/theskumar/python-dotenv/security/advisories/GHSA-3f4c-pq79-c39p
 [790c5c0]: https://github.com/theskumar/python-dotenv/commit/790c5c02991100aa1bf41ee5330aca75edc51311
 
 <!-- contributors -->
@@ -512,6 +517,7 @@ os.PathLike]` instead of just `os.PathLike` (#347 by [@bbc2]).
 [@greyli]: https://github.com/greyli
 [@h1whelan]: https://github.com/h1whelan
 [@harveer07]: https://github.com/harveer07
+[@iam-niranjan]: https://github.com/iam-niranjan
 [@jadutter]: https://github.com/jadutter
 [@jamalkamaladdin]: https://github.com/jamalkamaladdin
 [@jankislinger]: https://github.com/jankislinger
