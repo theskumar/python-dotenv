@@ -7,6 +7,10 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Fixed
+
+- `load_dotenv` and `dotenv_values` now warn when the given `.env` path is a directory instead of silently loading nothing by [@boriskozak] in [#427]
+
 ## [1.2.5] - 2026-12-26
 
 ### Added
