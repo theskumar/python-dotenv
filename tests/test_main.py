@@ -617,6 +617,16 @@ def test_load_dotenv_existing_file(dotenv_path):
     assert os.environ == {"a": "b"}
 
 
+@mock.patch.dict(os.environ, {}, clear=True)
+def test_load_dotenv_only_bare_keys(dotenv_path):
+    dotenv_path.write_text("FOO\n")
+
+    result = dotenv.load_dotenv(dotenv_path)
+
+    assert result is False
+    assert os.environ == {}
+
+
 @pytest.mark.parametrize(
     "flag_value",
     [

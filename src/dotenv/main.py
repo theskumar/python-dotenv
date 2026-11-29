@@ -102,16 +102,19 @@ class DotEnv:
         """
         Load the current dotenv as system environment variable.
         """
-        if not self.dict():
+        values = self.dict()
+        if not values:
             return False
 
-        for k, v in self.dict().items():
+        set_variables = False
+        for k, v in values.items():
             if k in os.environ and not self.override:
                 continue
             if v is not None:
                 os.environ[k] = v
+                set_variables = True
 
-        return True
+        return set_variables
 
     def get(self, key: str) -> Optional[str]:
         """ """
