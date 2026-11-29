@@ -33,3 +33,9 @@ def test_parse_variables(value, expected):
     result = parse_variables(value)
 
     assert list(result) == expected
+
+
+def test_variable_resolve_null_value_uses_default():
+    variable = Variable(name="a", default="b")
+
+    assert variable.resolve({"a": None}) == "b"
