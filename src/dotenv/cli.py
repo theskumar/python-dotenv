@@ -233,6 +233,9 @@ def run_command(command: List[str], env: Dict[str, str]) -> None:
     # copy the current environment variables and add the vales from
     # `env`
     cmd_env = os.environ.copy()
+    if sys.platform == "win32":
+        # Match os.environ's case-insensitive names before looking up PATH.
+        env = {key.upper(): value for key, value in env.items()}
     cmd_env.update(env)
 
     if sys.platform == "win32":
