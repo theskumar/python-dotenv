@@ -167,6 +167,10 @@ $ dotenv run -- python foo.py
 
 Run `dotenv --help` for more information about the options and subcommands.
 
+For `dotenv run` on Windows, environment variable names are case-insensitive:
+`Path` and `PATH` both override the inherited search path. On POSIX, names
+remain case-sensitive.
+
 ## File format
 
 The format is not formally specified and still improves over time. That being
