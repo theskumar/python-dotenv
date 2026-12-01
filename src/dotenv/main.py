@@ -337,8 +337,8 @@ def resolve_variables(
     new_values: Dict[str, Optional[str]] = {}
 
     for name, value in values:
-        if value is None:
-            result = None
+        if value is None or "${" not in value:
+            result = value
         else:
             atoms = parse_variables(value)
             env: Dict[str, Optional[str]] = {}
