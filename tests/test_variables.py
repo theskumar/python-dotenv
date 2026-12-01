@@ -33,3 +33,12 @@ def test_parse_variables(value, expected):
     result = parse_variables(value)
 
     assert list(result) == expected
+
+
+def test_literal_equality():
+    assert Literal("a") == Literal("a")
+    assert Literal("a") != Literal("b")
+    assert (Literal("a") == Literal("b")) is False
+    assert Literal("a") != "a"
+    assert Literal("a").__eq__(object()) is NotImplemented
+    assert len({Literal("a"), Literal("a"), Literal("b")}) == 2
