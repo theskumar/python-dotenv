@@ -5,6 +5,7 @@ import pathlib
 import stat
 import subprocess
 import sys
+import tempfile
 import textwrap
 from unittest import mock
 
@@ -124,6 +125,36 @@ def test_rewrite_closes_file_handle_on_lstat_failure(tmp_path):
 
     assert opened_handles, "expected at least one file to be opened"
     assert all(handle.closed for handle in opened_handles)
+
+
+@pytest.mark.parametrize("operation", ["set", "unset"])
+def test_rewrite_cleans_up_after_close_failure(dotenv_path, operation):
+    dotenv_path.write_text("a=original\n")
+    close_error = OSError("failed to flush buffered data on close")
+    real_tempfile = tempfile.NamedTemporaryFile
+
+    class FailingClose:
+        def __init__(self, *args, **kwargs):
+            self.file = real_tempfile(*args, **kwargs)
+            self.name = self.file.name
+
+        def __enter__(self):
+            return self.file.__enter__()
+
+        def __exit__(self, *exc):
+            self.file.__exit__(*exc)
+            raise close_error
+
+    with mock.patch("dotenv.main.tempfile.NamedTemporaryFile", FailingClose):
+        with pytest.raises(OSError) as excinfo:
+            if operation == "set":
+                dotenv.set_key(dotenv_path, "a", "replacement")
+            else:
+                dotenv.unset_key(dotenv_path, "a")
+
+    assert excinfo.value is close_error
+    assert dotenv_path.read_text() == "a=original\n"
+    assert list(dotenv_path.parent.glob(".tmp_*")) == []
 
 
 @pytest.mark.skipif(

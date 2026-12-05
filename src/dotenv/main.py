@@ -197,28 +197,19 @@ def rewrite(
         err.filename = os.fspath(path)
         raise
 
-    with temp_file as dest:
-        dest_path = pathlib.Path(dest.name)
-        error = None
+    dest_path = pathlib.Path(temp_file.name)
+    try:
+        with source, temp_file as dest:
+            yield (source, dest)
 
-        try:
-            with source:
-                yield (source, dest)
-        except BaseException as err:
-            error = err
+        if original_mode is not None:
+            os.chmod(dest_path, original_mode)
 
-    if error is None:
-        try:
-            if original_mode is not None:
-                os.chmod(dest_path, original_mode)
-
-            os.replace(dest_path, path)
-        except BaseException:
-            _discard_temp_file(dest_path)
-            raise
-    else:
+        os.replace(dest_path, path)
+    except BaseException:
+        # Closing the temporary file can fail while flushing buffered writes too.
         _discard_temp_file(dest_path)
-        raise error from None
+        raise
 
 
 def set_key(
