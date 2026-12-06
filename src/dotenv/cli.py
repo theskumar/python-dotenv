@@ -54,7 +54,7 @@ def enumerate_env() -> Optional[str]:
 @click.option(
     "-e",
     "--export",
-    default=False,
+    default=None,
     type=click.BOOL,
     help="Whether to write the dot file as an executable bash script.",
 )

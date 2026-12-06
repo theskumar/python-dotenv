@@ -59,6 +59,26 @@ def test_set_key(dotenv_path, before, key, value, expected, after):
 
 
 @pytest.mark.parametrize(
+    "before,options,after",
+    [
+        ("export A=1\n", {}, "export A='2'\n"),
+        ("\n  export\tA=1\n", {}, "export A='2'\n"),
+        ("A=1\n", {}, "A='2'\n"),
+        ("A=1\n", {"export": True}, "export A='2'\n"),
+        ("export A=1\n", {"export": False}, "A='2'\n"),
+        ("export B=1", {}, "export B=1\nA='2'\n"),
+    ],
+)
+def test_set_key_export(dotenv_path, before, options, after):
+    dotenv_path.write_text(before)
+
+    result = dotenv.set_key(dotenv_path, "A", "2", **options)
+
+    assert result == (True, "A", "2")
+    assert dotenv_path.read_text() == after
+
+
+@pytest.mark.parametrize(
     "value",
     [
         "C:\\Users",

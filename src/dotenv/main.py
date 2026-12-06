@@ -2,6 +2,7 @@ import io
 import logging
 import os
 import pathlib
+import re
 import stat
 import sys
 import tempfile
@@ -226,7 +227,7 @@ def set_key(
     key_to_set: str,
     value_to_set: str,
     quote_mode: str = "always",
-    export: bool = False,
+    export: Optional[bool] = None,
     encoding: Optional[str] = "utf-8",
     follow_symlinks: bool = False,
 ) -> Tuple[Optional[bool], str, str]:
@@ -234,6 +235,9 @@ def set_key(
     Adds or Updates a key/value to the given .env
 
     The target .env file is created if it doesn't exist.
+
+    By default, replacements preserve the existing export prefix. Pass
+    `export=True` to add it or `export=False` to omit it.
 
     This function doesn't follow symlinks by default, to avoid accidentally
     modifying a file at a potentially untrusted path. If you don't need this
@@ -272,6 +276,10 @@ def set_key(
         missing_newline = False
         for mapping in with_warn_for_invalid_lines(parse_stream(source)):
             if mapping.key == key_to_set:
+                if export is None and re.match(
+                    r"export[^\S\r\n]", mapping.original.string.lstrip()
+                ):
+                    dest.write("export ")
                 dest.write(line_out)
                 replaced = True
             else:

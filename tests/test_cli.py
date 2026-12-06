@@ -178,6 +178,23 @@ def test_set_export(cli, dotenv_path, export_mode, variable, value, expected):
     assert dotenv_path.read_text() == expected
 
 
+@pytest.mark.parametrize(
+    "before,options,after",
+    [
+        ("export A=1\n", [], "export A='2'\n"),
+        ("A=1\n", ["--export", "true"], "export A='2'\n"),
+        ("export A=1\n", ["--export", "false"], "A='2'\n"),
+    ],
+)
+def test_set_replaces_exported_value(cli, dotenv_path, before, options, after):
+    dotenv_path.write_text(before)
+
+    result = cli.invoke(dotenv_cli, ["--file", dotenv_path, *options, "set", "A", "2"])
+
+    assert (result.exit_code, result.output) == (0, "A=2\n")
+    assert dotenv_path.read_text() == after
+
+
 def test_set_non_existent_file(cli):
     result = cli.invoke(dotenv.cli.set_value, ["a", "b"])
 
