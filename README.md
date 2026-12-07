@@ -117,6 +117,10 @@ config = StringIO("USER=foo\nEMAIL=foo@example.org")
 load_dotenv(stream=config)
 ```
 
+Run it now, within your browser:
+
+[![Run now on env.now](https://env.now/badges/run-now.svg)](https://env.now/bash+python/gh/theskumar/python-dotenv?entrypoint=bootup.run)
+
 ### Load .env files in IPython
 
 You can use dotenv in IPython. By default, it will use `find_dotenv` to search for a

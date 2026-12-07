@@ -1,0 +1,13 @@
+#!/bin/sh
+set -eu
+cd "$(dirname "$0")"
+
+PYTHONPATH=src python3 - <<'PY'
+from io import StringIO
+import json
+
+from dotenv import dotenv_values
+
+sample = "APP_NAME=env.now\nGREETING=Hello ${APP_NAME}\nWORKERS=4\n"
+print(json.dumps(dotenv_values(stream=StringIO(sample)), indent=2))
+PY
