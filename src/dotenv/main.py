@@ -441,8 +441,8 @@ def load_dotenv(
     Parameters:
         dotenv_path: Absolute or relative path to .env file. A leading `~` is
             expanded to the user's home directory.
-        stream: Text stream (such as `io.StringIO`) with .env content, used if
-            `dotenv_path` is `None`.
+        stream: Text stream (such as `io.StringIO`) with .env content. Used if
+            `dotenv_path` is `None` or the specified file does not exist.
         verbose: Whether to output a warning the .env file is missing.
         override: Whether to override the system environment variables with the variables
             from the `.env` file.
@@ -496,7 +496,8 @@ def dotenv_values(
     Parameters:
         dotenv_path: Absolute or relative path to the .env file. A leading `~` is
             expanded to the user's home directory.
-        stream: `StringIO` object with .env content, used if `dotenv_path` is `None`.
+        stream: Text stream (such as `io.StringIO`) with .env content. Used if
+            `dotenv_path` is `None` or the specified file does not exist.
         verbose: Whether to output a warning if the .env file is missing.
         interpolate: Whether to interpolate variables using POSIX variable expansion.
         encoding: Encoding to be used to read the file.
