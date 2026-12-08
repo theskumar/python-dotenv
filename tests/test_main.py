@@ -891,6 +891,9 @@ def test_dotenv_values_file(dotenv_path):
         ({"b": "c"}, "a=${b:-d}", True, {"a": "c"}),
         # Defined in file
         ({}, "b=c\na=${b}", True, {"a": "c", "b": "c"}),
+        # Forward references only see the environment or a default.
+        ({}, "a=${b:-d}\nb=c", True, {"a": "d", "b": "c"}),
+        ({"b": "e"}, "a=${b:-d}\nb=c", True, {"a": "e", "b": "c"}),
         # Undefined
         ({}, "a=${b}", True, {"a": ""}),
         ({}, "a=${b:-d}", True, {"a": "d"}),
