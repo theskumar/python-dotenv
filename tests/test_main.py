@@ -591,6 +591,52 @@ def test_find_dotenv_found(tmp_path):
     assert result == str(dotenv_path)
 
 
+@pytest.mark.skipif(
+    sys.platform == "win32" or os.geteuid() == 0,
+    reason="Needs POSIX permissions, and root can read files with 000 permissions.",
+)
+def test_find_dotenv_skips_unreadable_file(tmp_path):
+    leaf = prepare_file_hierarchy(tmp_path)
+    os.chdir(leaf)
+    parent_path = tmp_path / ".env"
+    parent_path.write_bytes(b"TEST=test\n")
+    unreadable_path = leaf / ".env"
+    unreadable_path.write_bytes(b"TEST=other\n")
+    unreadable_path.chmod(0o000)
+
+    try:
+        result = dotenv.find_dotenv(usecwd=True)
+    finally:
+        unreadable_path.chmod(0o600)
+
+    assert result == str(parent_path)
+
+
+@pytest.mark.skipif(
+    sys.platform == "win32" or os.geteuid() == 0,
+    reason="Needs POSIX permissions, and root can read files with 000 permissions.",
+)
+def test_load_dotenv_with_only_unreadable_file(tmp_path, monkeypatch):
+    leaf = prepare_file_hierarchy(tmp_path)
+    monkeypatch.chdir(leaf)
+    monkeypatch.delenv("TEST", raising=False)
+    unreadable_path = leaf / ".env"
+    unreadable_path.write_bytes(b"TEST=test\n")
+    unreadable_path.chmod(0o000)
+
+    try:
+        assert dotenv.find_dotenv(usecwd=True) == ""
+        with pytest.raises(IOError):
+            dotenv.find_dotenv(raise_error_if_not_found=True, usecwd=True)
+        assert dotenv.load_dotenv(dotenv.find_dotenv(usecwd=True)) is False
+        assert "TEST" not in os.environ
+        # An explicitly requested file that cannot be read still fails loudly.
+        with pytest.raises(PermissionError):
+            dotenv.load_dotenv(unreadable_path)
+    finally:
+        unreadable_path.chmod(0o600)
+
+
 def test_find_dotenv_expands_user(tmp_path, monkeypatch):
     home = tmp_path / "home"
     home.mkdir()
