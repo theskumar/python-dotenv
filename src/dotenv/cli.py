@@ -198,11 +198,17 @@ def run(ctx: click.Context, override: bool, commandline: tuple[str, ...]) -> Non
         raise click.BadParameter(
             f"Invalid value for '-f' \"{file}\" does not exist.", ctx=ctx
         )
-    dotenv_as_dict = {
-        k: v
-        for (k, v) in DotEnv(file, override=override, encoding="utf-8").dict().items()
-        if v is not None and (override or k not in os.environ)
-    }
+    try:
+        dotenv_as_dict = {
+            k: v
+            for (k, v) in DotEnv(file, override=override, encoding="utf-8")
+            .dict()
+            .items()
+            if v is not None and (override or k not in os.environ)
+        }
+    except OSError as exc:
+        print(f"Error opening env file: {exc}", file=sys.stderr)
+        sys.exit(2)
 
     if not commandline:
         click.echo("No command given.")
