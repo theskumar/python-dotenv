@@ -384,6 +384,9 @@ def find_dotenv(
     A leading `~` in `filename` is expanded to the user's home directory, and
     an absolute `filename` is returned as is if it exists.
 
+    Candidates that exist but are not readable by the current user are skipped, so
+    the search continues in the parent folders.
+
     Returns path to the file if found, or an empty string otherwise
     """
     filename = os.path.expanduser(filename)
@@ -419,7 +422,7 @@ def find_dotenv(
 
     for dirname in _walk_to_root(path):
         check_path = os.path.join(dirname, filename)
-        if _is_file_or_fifo(check_path):
+        if _is_file_or_fifo(check_path) and os.access(check_path, os.R_OK):
             return check_path
 
     if raise_error_if_not_found:
