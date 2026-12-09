@@ -18,6 +18,8 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - `set_key` and `unset_key` no longer leave a `.tmp_*` file behind on Windows when writing a read-only `.env` fails, and the error raised is the one from the failed write rather than from cleaning up the temporary file by [@MohammedAlkindi] in [#686]
 - `load_dotenv`, `dotenv_values`, `get_key`, `set_key`, `unset_key` and the CLI `--file` option now expand a leading `~` to the user's home directory by [@veeceey] in [#615]
 - `find_dotenv` and the IPython `%dotenv` magic now expand a leading `~` in the file name by [@theskumar] in [#714]
+- Restore current-directory `.env` discovery in interactive consoles that report
+  pseudo-filenames such as `<input>` by [@cucuwang] in [#596]
 
 ## [1.2.4] - 2026-10-01
 
@@ -452,6 +454,7 @@ os.PathLike]` instead of just `os.PathLike` (#347 by [@bbc2]).
 [#583]: https://github.com/theskumar/python-dotenv/issues/583
 [#586]: https://github.com/theskumar/python-dotenv/issues/586
 [#590]: https://github.com/theskumar/python-dotenv/issues/590
+[#596]: https://github.com/theskumar/python-dotenv/issues/596
 [#607]: https://github.com/theskumar/python-dotenv/issues/607
 [#588]: https://github.com/theskumar/python-dotenv/issues/588
 [#579]: https://github.com/theskumar/python-dotenv/pull/579
@@ -537,6 +540,7 @@ os.PathLike]` instead of just `os.PathLike` (#347 by [@bbc2]).
 [@JYOuyang]: https://github.com/JYOuyang
 [@burnout-projects]: https://github.com/burnout-projects
 [@cpackham-atlnz]: https://github.com/cpackham-atlnz
+[@cucuwang]: https://github.com/cucuwang
 [Unreleased]: https://github.com/theskumar/python-dotenv/compare/v1.2.4...HEAD
 [1.2.4]: https://github.com/theskumar/python-dotenv/compare/v1.2.3...v1.2.4
 [1.2.3]: https://github.com/theskumar/python-dotenv/compare/v1.2.2...v1.2.3
