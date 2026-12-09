@@ -53,7 +53,7 @@ class DotEnv:
         if isinstance(dotenv_path, str):
             self.dotenv_path = os.path.expanduser(dotenv_path)
         elif dotenv_path is not None:
-            self.dotenv_path = pathlib.Path(dotenv_path).expanduser()
+            self.dotenv_path = pathlib.Path(os.path.expanduser(dotenv_path))
         self.stream: Optional[IO[str]] = stream
         self._dict: Optional[Dict[str, Optional[str]]] = None
         self.verbose: bool = verbose

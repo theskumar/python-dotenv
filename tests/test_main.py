@@ -374,6 +374,18 @@ def test_dotenv_path_keeps_type(tmp_path, monkeypatch, path, expected):
     assert type(result) is type(expected)
 
 
+@pytest.mark.parametrize("path_type", [str, pathlib.Path])
+def test_unresolved_home_uses_stream(tmp_path, monkeypatch, path_type):
+    monkeypatch.chdir(tmp_path)
+    # An account with no known home leaves the tilde prefix unexpanded.
+    monkeypatch.setattr(os.path, "expanduser", os.fspath)
+    path = path_type("~unknown/.env")
+
+    assert dotenv.dotenv_values(path, stream=io.StringIO("MODE=demo")) == {
+        "MODE": "demo"
+    }
+
+
 def test_get_key_no_file(tmp_path):
     nx_path = tmp_path / "nx"
     logger = logging.getLogger("dotenv.main")
