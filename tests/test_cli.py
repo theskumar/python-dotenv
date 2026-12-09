@@ -151,6 +151,20 @@ def test_set_quote_options(cli, dotenv_path, quote_mode, variable, value, expect
     assert dotenv_path.read_text() == expected
 
 
+def test_set_quote_never_rejects_line_breaks(cli, dotenv_path):
+    dotenv_path.write_text("a=1\n")
+
+    result = cli.invoke(
+        dotenv_cli,
+        ["--file", dotenv_path, "--quote", "never", "set", "b", "x\nADMIN=true"],
+    )
+
+    assert result.exit_code == 2
+    assert "line break" in result.stderr
+    assert not isinstance(result.exception, ValueError)
+    assert dotenv_path.read_text() == "a=1\n"
+
+
 @pytest.mark.parametrize(
     "dotenv_path,export_mode,variable,value,expected",
     (
