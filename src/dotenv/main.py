@@ -245,6 +245,13 @@ def set_key(
         dotenv_path = pathlib.Path(dotenv_path).expanduser()
     if quote_mode not in ("always", "auto", "never"):
         raise ValueError(f"Unknown quote_mode: {quote_mode}")
+    if quote_mode == "never" and ("\n" in value_to_set or "\r" in value_to_set):
+        # An unquoted value ends at the first line break, so anything after it
+        # would be written to the file as separate lines and parsed as other
+        # bindings.
+        raise ValueError(
+            "Value contains a line break, which can't be written with quote_mode='never'"
+        )
 
     quote = quote_mode == "always" or (
         quote_mode == "auto" and not value_to_set.isalnum()

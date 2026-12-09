@@ -84,6 +84,35 @@ def test_set_key_round_trips(dotenv_path, value):
     assert dotenv.get_key(dotenv_path, "b") == "sentinel"
 
 
+@pytest.mark.parametrize(
+    "value",
+    [
+        "a\nb",
+        "a\rb",
+        "a\r\nb",
+        "trailing\n",
+        "x\nADMIN=true",
+    ],
+)
+def test_set_key_never_rejects_line_breaks(dotenv_path, value):
+    dotenv_path.write_text("a=1\n")
+
+    with pytest.raises(ValueError, match="line break"):
+        dotenv.set_key(dotenv_path, "b", value, quote_mode="never")
+
+    assert dotenv_path.read_text() == "a=1\n"
+
+
+@pytest.mark.parametrize("quote_mode", ["always", "auto"])
+@pytest.mark.parametrize("value", ["a\nb", "x\nADMIN=true"])
+def test_set_key_quoted_line_breaks_round_trip(dotenv_path, quote_mode, value):
+    dotenv_path.write_text("")
+
+    dotenv.set_key(dotenv_path, "a", value, quote_mode=quote_mode)
+
+    assert dotenv.dotenv_values(dotenv_path) == {"a": value}
+
+
 def test_set_key_encoding(dotenv_path):
     encoding = "latin-1"
 

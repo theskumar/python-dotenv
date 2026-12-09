@@ -132,6 +132,9 @@ def set_value(ctx: click.Context, key: Any, value: Any) -> None:
     except OSError as exc:
         print(f"Error writing env file: {exc}", file=sys.stderr)
         sys.exit(2)
+    except ValueError as exc:
+        print(f"Error: {exc}", file=sys.stderr)
+        sys.exit(2)
     if success:
         click.echo(f"{key}={value}")
     else:
