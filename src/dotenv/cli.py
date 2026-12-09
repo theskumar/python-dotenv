@@ -1,6 +1,7 @@
 import json
 import os
 import shlex
+import shutil
 import sys
 from contextlib import contextmanager
 from typing import IO, Any, Dict, Iterator, List, Optional
@@ -17,7 +18,7 @@ except ImportError:
     )
     sys.exit(1)
 
-from .main import dotenv_values, set_key, unset_key
+from .main import DotEnv, dotenv_values, set_key, unset_key
 from .version import __version__
 
 
@@ -61,6 +62,8 @@ def enumerate_env() -> Optional[str]:
 @click.pass_context
 def cli(ctx: click.Context, file: Any, quote: Any, export: Any) -> None:
     """This script is used to set, get or unset values from a .env file."""
+    if file is not None:
+        file = os.path.expanduser(file)
     ctx.obj = {"QUOTE": quote, "EXPORT": export, "FILE": file}
 
 
@@ -124,7 +127,11 @@ def set_value(ctx: click.Context, key: Any, value: Any) -> None:
     file = ctx.obj["FILE"]
     quote = ctx.obj["QUOTE"]
     export = ctx.obj["EXPORT"]
-    success, key, value = set_key(file, key, value, quote, export)
+    try:
+        success, key, value = set_key(file, key, value, quote, export)
+    except OSError as exc:
+        print(f"Error writing env file: {exc}", file=sys.stderr)
+        sys.exit(2)
     if success:
         click.echo(f"{key}={value}")
     else:
@@ -141,11 +148,10 @@ def get(ctx: click.Context, key: Any) -> None:
     with stream_file(file) as stream:
         values = dotenv_values(stream=stream)
 
-    stored_value = values.get(key)
-    if stored_value:
-        click.echo(stored_value)
-    else:
+    # Empty strings are valid values; only missing keys / bare keys (None) fail.
+    if key not in values or values[key] is None:
         sys.exit(1)
+    click.echo(values[key])
 
 
 @cli.command()
@@ -160,7 +166,11 @@ def unset(ctx: click.Context, key: Any) -> None:
     """
     file = ctx.obj["FILE"]
     quote = ctx.obj["QUOTE"]
-    success, key = unset_key(file, key, quote)
+    try:
+        success, key = unset_key(file, key, quote)
+    except OSError as exc:
+        print(f"Error writing env file: {exc}", file=sys.stderr)
+        sys.exit(2)
     if success:
         click.echo(f"Successfully removed {key}")
     else:
@@ -190,7 +200,7 @@ def run(ctx: click.Context, override: bool, commandline: tuple[str, ...]) -> Non
         )
     dotenv_as_dict = {
         k: v
-        for (k, v) in dotenv_values(file).items()
+        for (k, v) in DotEnv(file, override=override, encoding="utf-8").dict().items()
         if v is not None and (override or k not in os.environ)
     }
 
@@ -226,11 +236,18 @@ def run_command(command: List[str], env: Dict[str, str]) -> None:
     cmd_env.update(env)
 
     if sys.platform == "win32":
-        # execvpe on Windows returns control immediately
-        # rather than once the command has finished.
+        # Resolve the command as suggested in Python's docs
+        # (https://docs.python.org/3/library/subprocess.html#popen-constructor).
+        executable = shutil.which(command[0], path=cmd_env.get("PATH"))
         try:
+            # `execvpe` on Windows returns control immediately.
             p = Popen(
-                command, universal_newlines=True, bufsize=0, shell=False, env=cmd_env
+                command,
+                executable=executable,
+                universal_newlines=True,
+                bufsize=0,
+                shell=False,
+                env=cmd_env,
             )
         except FileNotFoundError:
             print(f"Command not found: {command[0]}", file=sys.stderr)
