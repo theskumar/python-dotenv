@@ -5,8 +5,8 @@ from typing import Iterator, Mapping, Optional, Pattern
 _posix_variable: Pattern[str] = re.compile(
     r"""
     \$\{
-        (?P<name>[^\}:]*)
-        (?::-
+        (?P<name>[^\}\-:]*)
+        (?::?-
             (?P<default>[^\}]*)
         )?
     \}
