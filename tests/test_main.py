@@ -948,3 +948,16 @@ def test_dotenv_values_empty_value_with_inline_comment(string, expected):
     result = dotenv.dotenv_values(stream=io.StringIO(string))
 
     assert result == expected
+
+
+def test_set_key_quotes_values_with_line_breaks_even_when_quote_never(tmp_path):
+    """A value with a line break is quoted even with quote_mode='never', so the
+    file is not corrupted and no spurious keys appear. See #776."""
+    dotenv_path = tmp_path / ".env"
+    dotenv_path.write_text("A=1\n")
+
+    result = dotenv.set_key(str(dotenv_path), "K", "x\nADMIN=true", quote_mode="never")
+
+    assert result == (True, "K", "x\nADMIN=true")
+    values = dotenv.dotenv_values(str(dotenv_path))
+    assert values == {"A": "1", "K": "x\nADMIN=true"}

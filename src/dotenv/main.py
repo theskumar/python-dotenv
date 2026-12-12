@@ -246,8 +246,13 @@ def set_key(
     if quote_mode not in ("always", "auto", "never"):
         raise ValueError(f"Unknown quote_mode: {quote_mode}")
 
-    quote = quote_mode == "always" or (
-        quote_mode == "auto" and not value_to_set.isalnum()
+    # A value containing a line break must be quoted regardless of quote_mode, or
+    # the extra lines corrupt the file and are parsed back as separate keys. (#776)
+    has_linebreak = "\n" in value_to_set or "\r" in value_to_set
+    quote = (
+        quote_mode == "always"
+        or (quote_mode == "auto" and not value_to_set.isalnum())
+        or has_linebreak
     )
 
     if quote:
