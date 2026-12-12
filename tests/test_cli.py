@@ -233,6 +233,18 @@ def test_get_default_path(tmp_path):
     check_process(result, exit_code=0, stdout="x\n")
 
 
+def test_default_path_tracks_working_directory(cli, monkeypatch, tmp_path):
+    for name in ("first", "second"):
+        directory = tmp_path / name
+        directory.mkdir()
+        (directory / ".env").write_text(f"A={name}\n")
+        monkeypatch.chdir(directory)
+
+        result = cli.invoke(dotenv_cli, ["get", "A"])
+
+        assert (result.exit_code, result.output) == (0, f"{name}\n")
+
+
 def test_run(tmp_path):
     (tmp_path / ".env").write_text("A=x")
 
