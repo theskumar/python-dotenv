@@ -761,3 +761,62 @@ def test_parse_stream(test_input, expected):
     result = parse_stream(io.StringIO(test_input))
 
     assert list(result) == expected
+
+
+@pytest.mark.parametrize("quote", ["'", '"'])
+@pytest.mark.parametrize("newline", ["\n", "\r\n"])
+def test_recover_before_quoted_binding(quote, newline):
+    broken = f"{newline}a={quote}unfinished{newline}"
+    valid = f"b={quote}ok{quote}{newline}"
+    stream = io.StringIO(broken + valid + "c=end")
+
+    assert list(parse_stream(stream)) == [
+        Binding(None, None, Original(broken, 1), error=True),
+        Binding("b", "ok", Original(valid, 3), error=False),
+        Binding("c", "end", Original("c=end", 4), error=False),
+    ]
+
+
+@pytest.mark.parametrize("quote", ["'", '"'])
+@pytest.mark.parametrize("newline", ["\n", "\r\n"])
+@pytest.mark.parametrize("last", ["last", "last=", "last=literal"])
+def test_invalid_multiline_suffix_keeps_inner_lines_in_binding(quote, newline, last):
+    broken = f"a={quote}first{newline}ADMIN=true{newline}{last}{quote} garbage{newline}"
+    stream = io.StringIO(broken + "b=ok")
+
+    assert list(parse_stream(stream)) == [
+        Binding(None, None, Original(broken, 1), error=True),
+        Binding("b", "ok", Original("b=ok", 4), error=False),
+    ]
+
+
+@pytest.mark.parametrize("quote", ["'", '"'])
+def test_valid_multiline_value_keeps_assignment_as_text(quote):
+    value = "first\nADMIN=true\nlast"
+    valid = f"a={quote}{value}{quote} # comment\n"
+
+    assert list(parse_stream(io.StringIO(valid))) == [
+        Binding("a", value, Original(valid, 1), error=False),
+    ]
+
+
+def test_recover_only_the_binding_starting_at_the_consumed_quote():
+    broken = 'a="unfinished\nADMIN=true\n'
+    valid = '  export b = "ok" # comment\n'
+    stream = io.StringIO(broken + valid)
+
+    assert list(parse_stream(stream)) == [
+        Binding(None, None, Original(broken, 1), error=True),
+        Binding("b", "ok", Original(valid, 3), error=False),
+    ]
+
+
+def test_recovery_does_not_look_for_closing_quotes_on_later_lines():
+    broken = 'a="first\nADMIN=true\nlast=" garbage\n'
+    stream = io.StringIO(broken + 'b=ok\n#"\n')
+
+    assert list(parse_stream(stream)) == [
+        Binding(None, None, Original(broken, 1), error=True),
+        Binding("b", "ok", Original("b=ok\n", 4), error=False),
+        Binding(None, None, Original('#"\n', 5), error=False),
+    ]
