@@ -80,6 +80,9 @@ class Reader:
     def set_mark(self) -> None:
         self.mark.set(self.position)
 
+    def rewind_to_mark(self) -> None:
+        self.position.set(self.mark)
+
     def get_marked(self) -> Original:
         return Original(
             string=self.string[self.mark.chars : self.position.chars],
@@ -176,6 +179,10 @@ def parse_binding(reader: Reader) -> Binding:
             error=False,
         )
     except Error:
+        # A quoted value may have consumed a quote on a later line before
+        # failing. Skip only the malformed line, including any leading blanks.
+        reader.rewind_to_mark()
+        reader.read_regex(_multiline_whitespace)
         reader.read_regex(_rest_of_line)
         return Binding(
             key=None,

@@ -761,3 +761,17 @@ def test_parse_stream(test_input, expected):
     result = parse_stream(io.StringIO(test_input))
 
     assert list(result) == expected
+
+
+@pytest.mark.parametrize("quote", ["'", '"'])
+@pytest.mark.parametrize("newline", ["\n", "\r\n"])
+def test_recover_before_quoted_binding(quote, newline):
+    broken = f"{newline}a={quote}unfinished{newline}"
+    valid = f"b={quote}ok{quote}{newline}"
+    stream = io.StringIO(broken + valid + "c=end")
+
+    assert list(parse_stream(stream)) == [
+        Binding(None, None, Original(broken, 1), error=True),
+        Binding("b", "ok", Original(valid, 3), error=False),
+        Binding("c", "end", Original("c=end", 4), error=False),
+    ]
