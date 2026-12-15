@@ -10,6 +10,8 @@ from dotenv.variables import Literal, Variable, parse_variables
         ("a", [Literal(value="a")]),
         ("${a}", [Variable(name="a", default=None)]),
         ("${a:-b}", [Variable(name="a", default="b")]),
+        (r"\${a}", [Literal(value="${a}")]),
+        (r"x\${a}y${b}", [Literal(value="x"), Literal(value="${a}"), Literal(value="y"), Variable(name="b", default=None)]),
         (
             "${a}${b}",
             [
