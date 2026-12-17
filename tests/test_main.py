@@ -84,6 +84,71 @@ def test_set_key_round_trips(dotenv_path, value):
     assert dotenv.get_key(dotenv_path, "b") == "sentinel"
 
 
+@pytest.mark.parametrize(
+    "content,expected",
+    [
+        (b"a='b\r\nc'\n", "b\r\nc"),
+        (b'a="b\r\nc"\n', "b\r\nc"),
+        (b"a='b\rc'\n", "b\rc"),
+        (b"a='b\nc'\r\n", "b\nc"),
+    ],
+)
+def test_dotenv_values_keeps_line_breaks_in_quoted_values(
+    dotenv_path, content, expected
+):
+    dotenv_path.write_bytes(content)
+
+    assert dotenv.dotenv_values(dotenv_path) == {"a": expected}
+    assert dotenv.get_key(dotenv_path, "a") == expected
+
+
+@pytest.mark.parametrize("quote_mode", ["always", "auto"])
+@pytest.mark.parametrize("value", ["b\r\nc", "b\rc", "b\nc", "b\r\n", "\r\n\r\n"])
+def test_set_key_round_trips_line_breaks(dotenv_path, quote_mode, value):
+    dotenv_path.write_bytes(b"")
+
+    dotenv.set_key(dotenv_path, "a", value, quote_mode=quote_mode)
+    dotenv.set_key(dotenv_path, "b", "sentinel")
+
+    assert dotenv.dotenv_values(dotenv_path) == {"a": value, "b": "sentinel"}
+
+
+@pytest.mark.parametrize(
+    "before,key,value,after",
+    [
+        (b"a=b\r\nc=d\r\n", "a", "e", b"a='e'\r\nc=d\r\n"),
+        (b"a=b\r\nc=d\r\n", "x", "y", b"a=b\r\nc=d\r\nx='y'\r\n"),
+        (b"a=b\r\nc=d", "x", "y", b"a=b\r\nc=d\r\nx='y'\r\n"),
+        (b"a=b\nc=d\n", "a", "e", b"a='e'\nc=d\n"),
+        (b"a=b\nc=d\n", "x", "y", b"a=b\nc=d\nx='y'\n"),
+        (b"a=b\rc=d\r", "x", "y", b"a=b\rc=d\rx='y'\r"),
+    ],
+)
+def test_set_key_keeps_line_endings(dotenv_path, before, key, value, after):
+    dotenv_path.write_bytes(before)
+
+    dotenv.set_key(dotenv_path, key, value)
+
+    assert dotenv_path.read_bytes() == after
+
+
+def test_set_key_new_file_uses_platform_line_ending(dotenv_path):
+    dotenv_path.write_bytes(b"")
+
+    dotenv.set_key(dotenv_path, "a", "b")
+
+    assert dotenv_path.read_bytes() == f"a='b'{os.linesep}".encode()
+
+
+def test_unset_key_keeps_line_endings(dotenv_path):
+    dotenv_path.write_bytes(b"a=b\r\nc='d\r\ne'\r\nf=g\r\n")
+
+    dotenv.unset_key(dotenv_path, "a")
+
+    assert dotenv_path.read_bytes() == b"c='d\r\ne'\r\nf=g\r\n"
+    assert dotenv.get_key(dotenv_path, "c") == "d\r\ne"
+
+
 def test_set_key_encoding(dotenv_path):
     encoding = "latin-1"
 

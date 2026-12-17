@@ -64,7 +64,10 @@ class DotEnv:
     @contextmanager
     def _get_stream(self) -> Iterator[IO[str]]:
         if self.dotenv_path and _is_file_or_fifo(self.dotenv_path):
-            with open(self.dotenv_path, encoding=self.encoding) as stream:
+            # `newline=""` keeps line breaks as they are in the file. The
+            # parser recognizes `\r\n`, `\n` and `\r`, and the default
+            # translation would turn a `\r\n` inside a quoted value into `\n`.
+            with open(self.dotenv_path, encoding=self.encoding, newline="") as stream:
                 yield stream
         elif self.stream is not None:
             yield self.stream
@@ -168,7 +171,9 @@ def rewrite(
         path = os.path.realpath(path)
 
     try:
-        source: IO[str] = open(path, encoding=encoding)
+        # Read and write with `newline=""` so that lines copied from the
+        # original file keep their line breaks byte for byte.
+        source: IO[str] = open(path, encoding=encoding, newline="")
         try:
             path_stat = os.lstat(path)
             original_mode: Optional[int] = (
@@ -187,6 +192,7 @@ def rewrite(
         temp_file = tempfile.NamedTemporaryFile(
             mode="w",
             encoding=encoding,
+            newline="",
             delete=False,
             prefix=".tmp_",
             dir=os.path.dirname(os.path.abspath(path)),
@@ -219,6 +225,14 @@ def rewrite(
     else:
         _discard_temp_file(dest_path)
         raise error from None
+
+
+def _line_ending(text: str) -> Optional[str]:
+    """Return the line break that `text` ends with, or `None` if there is none."""
+    for line_ending in ("\r\n", "\n", "\r"):
+        if text.endswith(line_ending):
+            return line_ending
+    return None
 
 
 def set_key(
@@ -259,27 +273,40 @@ def set_key(
         value_out = f"'{escaped}'"
     else:
         value_out = value_to_set
-    if export:
-        line_out = f"export {key_to_set}={value_out}\n"
-    else:
-        line_out = f"{key_to_set}={value_out}\n"
-
     with rewrite(dotenv_path, encoding=encoding, follow_symlinks=follow_symlinks) as (
         source,
         dest,
     ):
+        mappings = list(with_warn_for_invalid_lines(parse_stream(source)))
+
+        # End the written line the way the file's lines already end, so that
+        # a file with CRLF line endings doesn't get an LF line, and vice versa.
+        # A file without line breaks gets the platform's default, as it did
+        # when the file was written in text mode.
+        line_ending: str = os.linesep
+        for mapping in mappings:
+            found = _line_ending(mapping.original.string)
+            if found is not None:
+                line_ending = found
+                break
+
+        if export:
+            line_out = f"export {key_to_set}={value_out}{line_ending}"
+        else:
+            line_out = f"{key_to_set}={value_out}{line_ending}"
+
         replaced = False
         missing_newline = False
-        for mapping in with_warn_for_invalid_lines(parse_stream(source)):
+        for mapping in mappings:
             if mapping.key == key_to_set:
                 dest.write(line_out)
                 replaced = True
             else:
                 dest.write(mapping.original.string)
-                missing_newline = not mapping.original.string.endswith("\n")
+                missing_newline = _line_ending(mapping.original.string) is None
         if not replaced:
             if missing_newline:
-                dest.write("\n")
+                dest.write(line_ending)
             dest.write(line_out)
 
     return True, key_to_set, value_to_set

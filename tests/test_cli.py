@@ -1,3 +1,4 @@
+import json
 import os
 import sys
 from pathlib import Path
@@ -38,6 +39,15 @@ def test_list(
     result = cli.invoke(dotenv_cli, args)
 
     assert (result.exit_code, result.output) == (0, expected)
+
+
+def test_list_keeps_line_breaks_in_quoted_values(cli, dotenv_path):
+    dotenv_path.write_bytes(b"a='b\r\nc'\r\n")
+
+    result = cli.invoke(dotenv_cli, ["--file", dotenv_path, "list", "--format", "json"])
+
+    assert result.exit_code == 0, result.output
+    assert json.loads(result.output) == {"a": "b\r\nc"}
 
 
 def test_list_non_existent_file(cli):
