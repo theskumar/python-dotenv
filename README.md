@@ -216,6 +216,18 @@ with the empty string.
 
 python-dotenv can interpolate variables using POSIX variable expansion.
 
+Expansion runs as each file is parsed, from top to bottom. Define a variable
+before referring to it in that file. For example:
+
+```dotenv
+DOMAIN=example.org
+API_URL=https://${DOMAIN}/api
+```
+
+If you merge several `dotenv_values()` dictionaries, each file has already
+been expanded separately. An entry in one dictionary cannot supply a variable
+for expansion in another just by merging the results.
+
 With `load_dotenv(override=True)` or `dotenv_values()`, the value of a variable
 is the first of the values defined in the following list:
 
