@@ -250,6 +250,14 @@ def set_key(
         quote_mode == "auto" and not value_to_set.isalnum()
     )
 
+    if not quote and ("\n" in value_to_set or "\r" in value_to_set):
+        # An unquoted value cannot carry a line break: the parser would read
+        # the rest as another binding, so the file would no longer round-trip.
+        raise ValueError(
+            "Cannot write a value containing a line break unquoted: "
+            f"quote_mode={quote_mode!r} would split it across lines"
+        )
+
     if quote:
         # The single-quoted-value parser decodes `\\` and `\'`, so both have to
         # be escaped here for the value to survive a write/read round-trip.
