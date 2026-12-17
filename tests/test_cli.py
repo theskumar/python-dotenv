@@ -178,6 +178,19 @@ def test_set_export(cli, dotenv_path, export_mode, variable, value, expected):
     assert dotenv_path.read_text() == expected
 
 
+def test_set_never_unquoted_rejects_a_line_break(cli, dotenv_path):
+    dotenv_path.write_text("A=1\n")
+
+    result = cli.invoke(
+        dotenv_cli,
+        ["--file", dotenv_path, "--quote", "never", "set", "K", "x\nADMIN=true"],
+    )
+
+    assert result.exit_code == 2
+    assert "line break" in result.output
+    assert dotenv_path.read_text() == "A=1\n"
+
+
 def test_set_non_existent_file(cli):
     result = cli.invoke(dotenv.cli.set_value, ["a", "b"])
 
