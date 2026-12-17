@@ -129,7 +129,7 @@ def set_value(ctx: click.Context, key: Any, value: Any) -> None:
     export = ctx.obj["EXPORT"]
     try:
         success, key, value = set_key(file, key, value, quote, export)
-    except OSError as exc:
+    except (OSError, ValueError) as exc:
         print(f"Error writing env file: {exc}", file=sys.stderr)
         sys.exit(2)
     if success:
