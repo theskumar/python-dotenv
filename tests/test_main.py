@@ -25,6 +25,16 @@ def test_set_key_no_file(tmp_path):
     assert nx_path.exists()
 
 
+@pytest.mark.parametrize("value", ["x\nADMIN=true", "x\rADMIN=true", "x\n"])
+def test_set_key_never_unquoted_rejects_line_breaks(dotenv_path, value):
+    dotenv_path.write_text("A=1\n")
+
+    with pytest.raises(ValueError, match="line break"):
+        dotenv.set_key(dotenv_path, "K", value, quote_mode="never")
+
+    assert dotenv_path.read_text() == "A=1\n"
+
+
 @pytest.mark.parametrize(
     "before,key,value,expected,after",
     [
