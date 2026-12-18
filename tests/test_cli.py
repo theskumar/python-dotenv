@@ -413,6 +413,44 @@ def test_run_without_cmd(tmp_path):
     assert "Invalid value for '-f'" in result.stderr
 
 
+@pytest.mark.parametrize(
+    "content, message",
+    [
+        ("'BAD=KEY'=private", "Invalid environment variable name"),
+        ("BAD\x00KEY=private", "Invalid environment variable name"),
+        ("TOKEN=private\x00value", "Null byte in value for 'TOKEN'"),
+    ],
+)
+def test_run_rejects_invalid_environment(dotenv_path, content, message):
+    dotenv_path.write_text(content)
+    result = run_dotenv(
+        ["--file", str(dotenv_path), "run", sys.executable, "-c", "print('started')"]
+    )
+
+    check_process(result, exit_code=1, stdout="")
+    assert message in result.stderr
+    assert "Traceback" not in result.stderr
+    assert "private" not in result.stderr
+
+
+def test_run_skips_invalid_value_when_not_overriding(dotenv_path, monkeypatch):
+    monkeypatch.setenv("DOTENV_TEST_VALUE", "existing")
+    dotenv_path.write_text("DOTENV_TEST_VALUE=ignored\x00value")
+    result = run_dotenv(
+        [
+            "--file",
+            str(dotenv_path),
+            "run",
+            "--no-override",
+            sys.executable,
+            "-c",
+            "import os; print(os.environ['DOTENV_TEST_VALUE'])",
+        ]
+    )
+
+    check_process(result, exit_code=0, stdout="existing\n")
+
+
 def test_run_with_invalid_cmd(dotenv_path, tmp_path):
     result = run_dotenv(
         ["--file", str(dotenv_path), "run", "i_do_not_exist"],

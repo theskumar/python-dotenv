@@ -208,6 +208,14 @@ def run(ctx: click.Context, override: bool, commandline: tuple[str, ...]) -> Non
         click.echo("No command given.")
         sys.exit(1)
 
+    # Only validate entries that will reach the child process. Never include
+    # their values in diagnostics, since they may contain secrets.
+    for name, value in dotenv_as_dict.items():
+        if "=" in name or "\x00" in name:
+            raise click.ClickException(f"Invalid environment variable name: {name!r}")
+        if "\x00" in value:
+            raise click.ClickException(f"Null byte in value for {name!r}")
+
     run_command([*commandline, *ctx.args], dotenv_as_dict)
 
 
