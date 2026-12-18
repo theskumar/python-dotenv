@@ -477,3 +477,26 @@ def test_run_with_dotenv_and_command_flags(dotenv_path, tmp_path):
 
     check_process(result, exit_code=0)
     assert result.stdout.strip().startswith("dotenv, version")
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="POSIX permission check")
+def test_run_with_non_executable_cmd(dotenv_path, tmp_path):
+    """
+    Check that a command which exists in `PATH` but is not executable is
+    reported instead of raising a traceback.
+    """
+    bin_dir = tmp_path / "bin"
+    bin_dir.mkdir()
+    (bin_dir / "not_executable").write_text("#!/bin/sh\necho x\n")
+    (bin_dir / "not_executable").chmod(0o644)
+    env = {**os.environ, "PATH": os.pathsep.join([str(bin_dir), os.environ["PATH"]])}
+
+    result = run_dotenv(
+        ["--file", str(dotenv_path), "run", "not_executable"],
+        cwd=tmp_path,
+        env=env,
+    )
+
+    check_process(result, exit_code=1)
+    assert "Command not found: not_executable" in result.stderr
+    assert "Traceback" not in result.stderr
