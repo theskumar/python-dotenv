@@ -69,18 +69,33 @@ class Variable(Atom):
 
 def parse_variables(value: str) -> Iterator[Atom]:
     cursor = 0
+    pending = ""
 
     for match in _posix_variable.finditer(value):
         (start, end) = match.span()
         name = match["name"]
         default = match["default"]
 
-        if start > cursor:
-            yield Literal(value=value[cursor:start])
+        # An odd number of backslashes before the "$" escapes the reference:
+        # the backslash is dropped and the reference is kept as literal text.
+        backslashes = 0
+        while (
+            start - backslashes - 1 >= cursor and value[start - backslashes - 1] == "\\"
+        ):
+            backslashes += 1
+        if backslashes % 2 == 1:
+            pending += value[cursor : start - 1] + value[start:end]
+            cursor = end
+            continue
+
+        pending += value[cursor:start]
+        if pending:
+            yield Literal(value=pending)
+            pending = ""
 
         yield Variable(name=name, default=default)
         cursor = end
 
-    length = len(value)
-    if cursor < length:
-        yield Literal(value=value[cursor:length])
+    pending += value[cursor:]
+    if pending:
+        yield Literal(value=pending)
