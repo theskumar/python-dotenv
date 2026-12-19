@@ -79,10 +79,12 @@ def parse_variables(value: str) -> Iterator[Atom]:
         # An odd number of backslashes before the "$" escapes the reference:
         # the backslash is dropped and the reference is kept as literal text.
         backslashes = 0
-        while start - backslashes - 1 >= cursor and value[start - backslashes - 1] == "\\":
+        while (
+            start - backslashes - 1 >= cursor and value[start - backslashes - 1] == "\\"
+        ):
             backslashes += 1
         if backslashes % 2 == 1:
-            pending += value[cursor:start - 1] + value[start:end]
+            pending += value[cursor : start - 1] + value[start:end]
             cursor = end
             continue
 
