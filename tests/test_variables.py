@@ -18,6 +18,21 @@ from dotenv.variables import Literal, Variable, parse_variables
             ],
         ),
         (
+            "\\${a}",
+            [Literal(value="${a}")],
+        ),
+        (
+            "\\\\${a}",
+            [Literal(value="\\\\"), Variable(name="a", default=None)],
+        ),
+        (
+            "x\\${a}y${b}",
+            [
+                Literal(value="x${a}y"),
+                Variable(name="b", default=None),
+            ],
+        ),
+        (
             "a${b}c${d}e",
             [
                 Literal(value="a"),
