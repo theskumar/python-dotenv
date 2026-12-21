@@ -380,6 +380,20 @@ def resolve_variables(
             if override:
                 env.update(os.environ)  # type: ignore
                 env.update(new_values)
+            elif isinstance(env, _CaseInsensitiveEnv):
+                # Mirror set_as_environment_variables: with override=False
+                # only the first spelling of a case-insensitive key is
+                # written (a None value writes nothing), so later spellings
+                # must not replace it in the lookup env. The real
+                # environment is applied afterwards and still wins.
+                written = set()
+                for key, val in new_values.items():
+                    if key.upper() in written:
+                        continue
+                    env[key] = val
+                    if val is not None:
+                        written.add(key.upper())
+                env.update(os.environ)  # type: ignore
             else:
                 env.update(new_values)
                 env.update(os.environ)  # type: ignore
