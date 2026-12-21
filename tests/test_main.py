@@ -922,6 +922,91 @@ def test_dotenv_values_string_io(env, string, interpolate, expected):
         assert result == expected
 
 
+@pytest.mark.skipif(
+    sys.platform != "win32", reason="Windows environment names are case-insensitive"
+)
+@mock.patch.dict(os.environ, {"DemoHost": "production"}, clear=True)
+def test_windows_case_insensitive_expansion_from_environment():
+    stream = io.StringIO(
+        "URL=${DemoHost:-fallback}\nCONTROL=${DEMOHOST:-fallback}\n"
+        "LOWER=${demohost:-fallback}\nMISSING=${NoSuchVar:-fallback}"
+    )
+
+    result = dotenv.dotenv_values(stream=stream)
+
+    assert result == {
+        "URL": "production",
+        "CONTROL": "production",
+        "LOWER": "production",
+        "MISSING": "fallback",
+    }
+
+
+@pytest.mark.skipif(
+    sys.platform != "win32", reason="Windows environment names are case-insensitive"
+)
+@mock.patch.dict(os.environ, {"DemoHost": "production"}, clear=True)
+def test_windows_case_insensitive_expansion_no_override():
+    stream = io.StringIO("DemoHost=local\nDemoURL=${DemoHost}")
+
+    result = dotenv.load_dotenv(stream=stream, override=False)
+
+    assert result is True
+    assert os.environ["DemoHost"] == "production"
+    assert os.environ["DemoURL"] == "production"
+
+
+@pytest.mark.skipif(
+    sys.platform != "win32", reason="Windows environment names are case-insensitive"
+)
+@mock.patch.dict(os.environ, {"DemoHost": "production"}, clear=True)
+def test_windows_case_insensitive_expansion_override():
+    stream = io.StringIO("DemoHost=local\nDemoURL=${DEMOHOST}")
+
+    result = dotenv.load_dotenv(stream=stream, override=True)
+
+    assert result is True
+    assert os.environ["DemoHost"] == "local"
+    assert os.environ["DemoURL"] == "local"
+
+
+@pytest.mark.skipif(
+    sys.platform != "win32", reason="Windows environment names are case-insensitive"
+)
+@pytest.mark.parametrize(
+    "env,string,expected",
+    [
+        (
+            {},
+            "DemoHost=first\nDEMOHOST=second\nDemoURL=${DemoHost}\n",
+            "first",
+        ),
+        (
+            {},
+            "DEMOHOST=second\nDemoHost=first\nDemoURL=${DEMOHOST}\n",
+            "second",
+        ),
+        (
+            {"DemoHost": "production"},
+            "DemoHost=first\nDEMOHOST=second\nDemoURL=${DemoHost}\n",
+            "production",
+        ),
+    ],
+)
+def test_windows_case_insensitive_expansion_duplicate_keys_no_override(
+    env, string, expected
+):
+    # With override=False the first spelling of a case-insensitive key is
+    # the one actually written to the environment (or the pre-existing
+    # environment value), so expansion must use that same value.
+    with mock.patch.dict(os.environ, env, clear=True):
+        result = dotenv.load_dotenv(stream=io.StringIO(string), override=False)
+
+        assert result is True
+        assert os.environ["DemoHost"] == expected
+        assert os.environ["DemoURL"] == expected
+
+
 def test_dotenv_values_file_stream(dotenv_path):
     dotenv_path.write_text("a=b")
 

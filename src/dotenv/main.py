@@ -330,6 +330,39 @@ def unset_key(
     return removed, key_to_unset
 
 
+class _CaseInsensitiveEnv(Dict[str, Optional[str]]):
+    """Dict that stores keys uppercased and looks them up uppercased.
+
+    Used on Windows, where environment variable names are case-insensitive
+    but a plain dict copied from ``os.environ`` is not.
+    """
+
+    def __setitem__(self, key: str, value: Optional[str]) -> None:
+        super().__setitem__(key.upper(), value)
+
+    def __getitem__(self, key: str) -> Optional[str]:
+        return super().__getitem__(key.upper())
+
+    def __contains__(self, key: object) -> bool:
+        return isinstance(key, str) and super().__contains__(key.upper())
+
+    def get(  # type: ignore[override]
+        self, key: str, default: Optional[str] = None
+    ) -> Optional[str]:
+        return super().get(key.upper(), default)
+
+    def update(  # type: ignore[override]
+        self,
+        other: Optional[Mapping[str, Optional[str]]] = None,
+        **kwargs: Optional[str],
+    ) -> None:
+        if other is not None:
+            for key, value in other.items():
+                self[key] = value
+        for key, value in kwargs.items():
+            self[key] = value
+
+
 def resolve_variables(
     values: Iterable[Tuple[str, Optional[str]]],
     override: bool,
@@ -341,10 +374,26 @@ def resolve_variables(
             result = None
         else:
             atoms = parse_variables(value)
-            env: Dict[str, Optional[str]] = {}
+            env: Dict[str, Optional[str]] = (
+                _CaseInsensitiveEnv() if sys.platform == "win32" else {}
+            )
             if override:
                 env.update(os.environ)  # type: ignore
                 env.update(new_values)
+            elif isinstance(env, _CaseInsensitiveEnv):
+                # Mirror set_as_environment_variables: with override=False
+                # only the first spelling of a case-insensitive key is
+                # written (a None value writes nothing), so later spellings
+                # must not replace it in the lookup env. The real
+                # environment is applied afterwards and still wins.
+                written = set()
+                for key, val in new_values.items():
+                    if key.upper() in written:
+                        continue
+                    env[key] = val
+                    if val is not None:
+                        written.add(key.upper())
+                env.update(os.environ)  # type: ignore
             else:
                 env.update(new_values)
                 env.update(os.environ)  # type: ignore
