@@ -728,18 +728,31 @@ def test_load_dotenv_enabled(dotenv_path, flag_value):
         "N",
     ],
 )
-def test_load_dotenv_enabled_no_notification(dotenv_path, flag_value):
+def test_load_dotenv_enabled_logs_only_path(dotenv_path, flag_value, caplog):
     with mock.patch.dict(
         os.environ, {"PYTHON_DOTENV_DISABLED": flag_value}, clear=True
     ):
         dotenv_path.write_text("a=b")
 
-        logger = logging.getLogger("dotenv.main")
-        with mock.patch.object(logger, "debug") as mock_debug:
+        with caplog.at_level(logging.DEBUG, logger="dotenv.main"):
             result = dotenv.load_dotenv(dotenv_path)
 
         assert result is True
-        mock_debug.assert_not_called()
+        assert caplog.record_tuples == [
+            (
+                "dotenv.main",
+                logging.DEBUG,
+                f"python-dotenv: reading configuration from {str(dotenv_path)!r}",
+            )
+        ]
+
+
+def test_stream_fallback_does_not_log_missing_path(tmp_path, caplog):
+    with caplog.at_level(logging.DEBUG, logger="dotenv.main"):
+        result = dotenv.dotenv_values(tmp_path / "missing", stream=io.StringIO("a=b"))
+
+    assert result == {"a": "b"}
+    assert not caplog.records
 
 
 @mock.patch.dict(os.environ, {}, clear=True)

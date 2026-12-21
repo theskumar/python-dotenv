@@ -65,6 +65,9 @@ class DotEnv:
     def _get_stream(self) -> Iterator[IO[str]]:
         if self.dotenv_path and _is_file_or_fifo(self.dotenv_path):
             with open(self.dotenv_path, encoding=self.encoding) as stream:
+                logger.debug(
+                    "python-dotenv: reading configuration from %r", stream.name
+                )
                 yield stream
         elif self.stream is not None:
             yield self.stream

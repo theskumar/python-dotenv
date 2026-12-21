@@ -102,6 +102,10 @@ config = {
 }
 ```
 
+To see which files python-dotenv opens, enable `DEBUG` logging for the
+`dotenv.main` logger. The debug message includes the file path and omits
+variable names and values.
+
 ### Parse configuration as a stream
 
 `load_dotenv` and `dotenv_values` accept [streams][python_streams] via their
