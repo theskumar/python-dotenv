@@ -81,22 +81,30 @@ class DotEnv:
         if self._dict is not None:
             return self._dict
 
-        raw_values = self.parse()
+        raw_values = self._parse_with_quote_info()
 
         if self.interpolate:
             self._dict = OrderedDict(
                 resolve_variables(raw_values, override=self.override)
             )
         else:
-            self._dict = OrderedDict(raw_values)
+            self._dict = OrderedDict(
+                (key, value) for key, value, _single_quoted in raw_values
+            )
 
         return self._dict
 
     def parse(self) -> Iterator[Tuple[str, Optional[str]]]:
+        for key, value, _single_quoted in self._parse_with_quote_info():
+            yield key, value
+
+    def _parse_with_quote_info(
+        self,
+    ) -> Iterator[Tuple[str, Optional[str], bool]]:
         with self._get_stream() as stream:
             for mapping in with_warn_for_invalid_lines(parse_stream(stream)):
                 if mapping.key is not None:
-                    yield mapping.key, mapping.value
+                    yield mapping.key, mapping.value, mapping.single_quoted
 
     def set_as_environment_variables(self) -> bool:
         """
@@ -331,14 +339,15 @@ def unset_key(
 
 
 def resolve_variables(
-    values: Iterable[Tuple[str, Optional[str]]],
+    values: Iterable[Tuple[str, Optional[str], bool]],
     override: bool,
 ) -> Mapping[str, Optional[str]]:
     new_values: Dict[str, Optional[str]] = {}
 
-    for name, value in values:
-        if value is None:
-            result = None
+    for name, value, single_quoted in values:
+        if value is None or single_quoted:
+            # Single-quoted values are literal: no variable expansion.
+            result = value
         else:
             atoms = parse_variables(value)
             env: Dict[str, Optional[str]] = {}
