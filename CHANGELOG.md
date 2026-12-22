@@ -11,6 +11,10 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 - Add support for Python 3.15.
 
+### Changed
+
+- `find_dotenv(raise_error_if_not_found=True)` now raises `FileNotFoundError` instead of a bare `IOError` when no file is found. `FileNotFoundError` is a subclass of `OSError` (`IOError`), so existing `except IOError` handlers keep working, by [@creepereye1204] in [#626]
+
 ### Fixed
 
 - Fix a package build deprecation warning caused by a non-string `license` value in `pyproject.toml` by [@kurtmckee] in [#648]
@@ -460,6 +464,7 @@ os.PathLike]` instead of just `os.PathLike` (#347 by [@bbc2]).
 [#497]: https://github.com/theskumar/python-dotenv/pull/497
 [#161]: https://github.com/theskumar/python-dotenv/issues/161
 [#606]: https://github.com/theskumar/python-dotenv/pull/606
+[#626]: https://github.com/theskumar/python-dotenv/pull/626
 [#638]: https://github.com/theskumar/python-dotenv/pull/638
 [#640]: https://github.com/theskumar/python-dotenv/pull/640
 [#615]: https://github.com/theskumar/python-dotenv/pull/615
@@ -537,6 +542,7 @@ os.PathLike]` instead of just `os.PathLike` (#347 by [@bbc2]).
 [@JYOuyang]: https://github.com/JYOuyang
 [@burnout-projects]: https://github.com/burnout-projects
 [@cpackham-atlnz]: https://github.com/cpackham-atlnz
+[@creepereye1204]: https://github.com/creepereye1204
 [Unreleased]: https://github.com/theskumar/python-dotenv/compare/v1.2.4...HEAD
 [1.2.4]: https://github.com/theskumar/python-dotenv/compare/v1.2.3...v1.2.4
 [1.2.3]: https://github.com/theskumar/python-dotenv/compare/v1.2.2...v1.2.3
