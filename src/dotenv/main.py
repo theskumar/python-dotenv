@@ -337,6 +337,9 @@ def resolve_variables(
     override: bool,
 ) -> Mapping[str, Optional[str]]:
     new_values: Dict[str, Optional[str]] = {}
+    # Without the variables whose last definition has no value, so that they don't
+    # hide the ones in the environment.
+    defined: Dict[str, Optional[str]] = {}
     env: Optional[Mapping[str, Optional[str]]] = None
 
     for name, value in values:
@@ -345,15 +348,19 @@ def resolve_variables(
                 # Copied once, and only if needed. It's a plain dict because
                 # `os.environ` lookups are case-insensitive on Windows.
                 environ: Dict[str, Optional[str]] = dict(os.environ)
-                # `new_values` is filled in below, so each value sees the ones before it.
+                # `defined` is filled in below, so each value sees the ones before it.
                 env = (
-                    ChainMap(new_values, environ)
+                    ChainMap(defined, environ)
                     if override
-                    else ChainMap(environ, new_values)
+                    else ChainMap(environ, defined)
                 )
             value = "".join(atom.resolve(env) for atom in parse_variables(value))
 
         new_values[name] = value
+        if value is None:
+            defined.pop(name, None)
+        else:
+            defined[name] = value
 
     return new_values
 
