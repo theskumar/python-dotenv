@@ -44,6 +44,7 @@ def test_set_key_no_file(tmp_path):
         ("", "a", "b\\c", (True, "a", "b\\c"), "a='b\\\\c'\n"),
         ("", "a", "b\\", (True, "a", "b\\"), "a='b\\\\'\n"),
         ("", "a", "b\\'c", (True, "a", "b\\'c"), "a='b\\\\\\'c'\n"),
+        ("export = old\n", "export", "new", (True, "export", "new"), "export='new'\n"),
     ],
 )
 def test_set_key(dotenv_path, before, key, value, expected, after):

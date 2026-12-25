@@ -291,6 +291,122 @@ from dotenv.parser import Binding, Original, parse_stream
             ],
         ),
         (
+            "export=1",
+            [
+                Binding(
+                    key="export",
+                    value="1",
+                    original=Original(string="export=1", line=1),
+                    error=False,
+                )
+            ],
+        ),
+        (
+            "export = 1",
+            [
+                Binding(
+                    key="export",
+                    value="1",
+                    original=Original(string="export = 1", line=1),
+                    error=False,
+                )
+            ],
+        ),
+        (
+            "export   =   1",
+            [
+                Binding(
+                    key="export",
+                    value="1",
+                    original=Original(string="export   =   1", line=1),
+                    error=False,
+                )
+            ],
+        ),
+        (
+            "export\t=\t1",
+            [
+                Binding(
+                    key="export",
+                    value="1",
+                    original=Original(string="export\t=\t1", line=1),
+                    error=False,
+                )
+            ],
+        ),
+        (
+            "export = 'a b'",
+            [
+                Binding(
+                    key="export",
+                    value="a b",
+                    original=Original(string="export = 'a b'", line=1),
+                    error=False,
+                )
+            ],
+        ),
+        (
+            "export = # comment",
+            [
+                Binding(
+                    key="export",
+                    value="",
+                    original=Original(string="export = # comment", line=1),
+                    error=False,
+                )
+            ],
+        ),
+        (
+            "export   \n",
+            [
+                Binding(
+                    key="export",
+                    value=None,
+                    original=Original(string="export   \n", line=1),
+                    error=False,
+                )
+            ],
+        ),
+        (
+            "export # comment",
+            [
+                Binding(
+                    key="export",
+                    value=None,
+                    original=Original(string="export # comment", line=1),
+                    error=False,
+                )
+            ],
+        ),
+        (
+            "export export = 1",
+            [
+                Binding(
+                    key="export",
+                    value="1",
+                    original=Original(string="export export = 1", line=1),
+                    error=False,
+                )
+            ],
+        ),
+        (
+            "export = 1\na=2",
+            [
+                Binding(
+                    key="export",
+                    value="1",
+                    original=Original(string="export = 1\n", line=1),
+                    error=False,
+                ),
+                Binding(
+                    key="a",
+                    value="2",
+                    original=Original(string="a=2", line=2),
+                    error=False,
+                ),
+            ],
+        ),
+        (
             'a="b\nc"',
             [
                 Binding(
