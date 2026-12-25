@@ -62,9 +62,8 @@ class Variable(Atom):
         return hash((self.__class__, self.name, self.default))
 
     def resolve(self, env: Mapping[str, Optional[str]]) -> str:
-        default = self.default if self.default is not None else ""
-        result = env.get(self.name, default)
-        return result if result is not None else ""
+        # As in POSIX, `:-` uses the default if the variable is unset or empty.
+        return env.get(self.name) or self.default or ""
 
 
 def parse_variables(value: str) -> Iterator[Atom]:

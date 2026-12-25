@@ -232,6 +232,10 @@ values defined in the following list:
 - Default value, if provided.
 - Empty string.
 
+As in Bash, the default value in `${FOO:-default}` is also used if the value of
+`FOO` is empty. A [variable without a value](#variable-without-a-value) in the
+`.env` file is ignored.
+
 ## Related Projects
 
 - [environs](https://github.com/sloria/environs)

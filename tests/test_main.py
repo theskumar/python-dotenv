@@ -894,6 +894,18 @@ def test_dotenv_values_file(dotenv_path):
         # Undefined
         ({}, "a=${b}", True, {"a": ""}),
         ({}, "a=${b:-d}", True, {"a": "d"}),
+        # Empty
+        ({"b": ""}, "a=${b}", True, {"a": ""}),
+        ({"b": ""}, "a=${b:-d}", True, {"a": "d"}),
+        ({"b": ""}, "a=${b:-}", True, {"a": ""}),
+        ({}, "b=\na=${b}", True, {"a": "", "b": ""}),
+        ({}, "b=\na=${b:-d}", True, {"a": "d", "b": ""}),
+        ({"b": "c"}, "b=\na=${b:-d}", True, {"a": "d", "b": ""}),
+        # Declared in file without a value
+        ({}, "b\na=${b}", True, {"a": "", "b": None}),
+        ({}, "b\na=${b:-d}", True, {"a": "d", "b": None}),
+        ({"b": "c"}, "b\na=${b}", True, {"a": "c", "b": None}),
+        ({"b": "c"}, "b\na=${b:-d}", True, {"a": "c", "b": None}),
         # With quotes
         ({"b": "c"}, 'a="${b}"', True, {"a": "c"}),
         ({"b": "c"}, "a='${b}'", True, {"a": "c"}),
@@ -920,6 +932,31 @@ def test_dotenv_values_string_io(env, string, interpolate, expected):
         result = dotenv.dotenv_values(stream=stream, interpolate=interpolate)
 
         assert result == expected
+
+
+@pytest.mark.skipif(
+    sys.platform == "win32", reason="This test assumes case-sensitive variable names"
+)
+@pytest.mark.parametrize(
+    "env,string,override,expected",
+    [
+        # The value which takes precedence is empty
+        ({"b": ""}, "b=c\na=${b:-d}", False, {"a": "d", "b": ""}),
+        ({"b": ""}, "b=c\na=${b:-d}", True, {"a": "c", "b": "c"}),
+        ({"b": "c"}, "b=\na=${b:-d}", False, {"a": "c", "b": "c"}),
+        ({"b": "c"}, "b=\na=${b:-d}", True, {"a": "d", "b": ""}),
+        # Declared in file without a value
+        ({}, "b\na=${b:-d}", False, {"a": "d"}),
+        ({}, "b\na=${b:-d}", True, {"a": "d"}),
+        ({"b": "c"}, "b\na=${b:-d}", False, {"a": "c", "b": "c"}),
+        ({"b": "c"}, "b\na=${b:-d}", True, {"a": "c", "b": "c"}),
+    ],
+)
+def test_load_dotenv_expansion_default(env, string, override, expected):
+    with mock.patch.dict(os.environ, env, clear=True):
+        dotenv.load_dotenv(stream=io.StringIO(string), override=override)
+
+        assert os.environ == expected
 
 
 def test_dotenv_values_file_stream(dotenv_path):

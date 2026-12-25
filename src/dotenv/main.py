@@ -344,7 +344,8 @@ def resolve_variables(
             env: Dict[str, Optional[str]] = {}
             if override:
                 env.update(os.environ)  # type: ignore
-                env.update(new_values)
+                # A variable without a value doesn't hide the one in the environment.
+                env.update({k: v for k, v in new_values.items() if v is not None})
             else:
                 env.update(new_values)
                 env.update(os.environ)  # type: ignore
