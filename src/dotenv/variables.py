@@ -5,8 +5,9 @@ from typing import Iterator, Mapping, Optional, Pattern
 _posix_variable: Pattern[str] = re.compile(
     r"""
     \$\{
-        (?P<name>[^\}:]*)
-        (?::-
+        (?P<name>[^\}:\-]*)
+        (?:
+            (?P<colon>:)?-
             (?P<default>[^\}]*)
         )?
     \}
@@ -46,25 +47,37 @@ class Literal(Atom):
 
 
 class Variable(Atom):
-    def __init__(self, name: str, default: Optional[str]) -> None:
+    """
+    A reference to a variable: `${name}`, `${name:-default}` or `${name-default}`.
+
+    As in POSIX, the default is used if the variable is unset or, with a colon, empty.
+    """
+
+    def __init__(self, name: str, default: Optional[str], colon: bool = True) -> None:
         self.name = name
         self.default = default
+        self.colon = colon
 
     def __repr__(self) -> str:
-        return f"Variable(name={self.name}, default={self.default})"
+        return f"Variable(name={self.name}, default={self.default}, colon={self.colon})"
 
     def __eq__(self, other: object) -> bool:
         if not isinstance(other, self.__class__):
             return NotImplemented
-        return (self.name, self.default) == (other.name, other.default)
+        return (self.name, self.default, self.colon) == (
+            other.name,
+            other.default,
+            other.colon,
+        )
 
     def __hash__(self) -> int:
-        return hash((self.__class__, self.name, self.default))
+        return hash((self.__class__, self.name, self.default, self.colon))
 
     def resolve(self, env: Mapping[str, Optional[str]]) -> str:
-        default = self.default if self.default is not None else ""
-        result = env.get(self.name, default)
-        return result if result is not None else ""
+        value = env.get(self.name)
+        if value is None or (self.colon and not value):
+            return self.default or ""
+        return value
 
 
 def parse_variables(value: str) -> Iterator[Atom]:
@@ -74,11 +87,12 @@ def parse_variables(value: str) -> Iterator[Atom]:
         (start, end) = match.span()
         name = match["name"]
         default = match["default"]
+        colon = default is None or match["colon"] is not None
 
         if start > cursor:
             yield Literal(value=value[cursor:start])
 
-        yield Variable(name=name, default=default)
+        yield Variable(name=name, default=default, colon=colon)
         cursor = end
 
     length = len(value)

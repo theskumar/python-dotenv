@@ -10,6 +10,11 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ### Added
 
 - Add support for Python 3.15.
+- Support `${NAME-default}`, which expands to the default only if `NAME` is unset and, unlike `${NAME:-default}`, keeps an empty value ([#772])
+
+### Changed
+
+- **Breaking:** A hyphen in `${...}` now always ends the name of the variable, as in POSIX shells. If `MY-VAR=x` is defined in the `.env` file or the environment, `${MY-VAR}` no longer expands to `x` but to the value of `MY`, or to `VAR` if `MY` is unset. Likewise, the default in `${MY-VAR:-default}` is now `VAR:-default` ([#772])
 
 ### Fixed
 
@@ -18,6 +23,8 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - `set_key` and `unset_key` no longer leave a `.tmp_*` file behind on Windows when writing a read-only `.env` fails, and the error raised is the one from the failed write rather than from cleaning up the temporary file by [@MohammedAlkindi] in [#686]
 - `load_dotenv`, `dotenv_values`, `get_key`, `set_key`, `unset_key` and the CLI `--file` option now expand a leading `~` to the user's home directory by [@veeceey] in [#615]
 - `find_dotenv` and the IPython `%dotenv` magic now expand a leading `~` in the file name by [@theskumar] in [#714]
+- `${NAME:-default}` now expands to the default when `NAME` is empty, as in POSIX shells, instead of to an empty string ([#715])
+- A variable listed in the `.env` file without a value (`NAME`) no longer hides the default or the value from the environment when another variable refers to it ([#750])
 
 ## [1.2.4] - 2026-10-01
 
@@ -471,6 +478,9 @@ os.PathLike]` instead of just `os.PathLike` (#347 by [@bbc2]).
 [#700]: https://github.com/theskumar/python-dotenv/pull/700
 [#711]: https://github.com/theskumar/python-dotenv/pull/711
 [#714]: https://github.com/theskumar/python-dotenv/pull/714
+[#715]: https://github.com/theskumar/python-dotenv/issues/715
+[#750]: https://github.com/theskumar/python-dotenv/issues/750
+[#772]: https://github.com/theskumar/python-dotenv/issues/772
 [790c5c0]: https://github.com/theskumar/python-dotenv/commit/790c5c02991100aa1bf41ee5330aca75edc51311
 
 <!-- contributors -->
