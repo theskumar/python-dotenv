@@ -11,6 +11,10 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 - Add support for Python 3.15.
 
+### Changed
+
+- Loading `.env` files is faster, especially large ones, by [@theskumar], building on [#628] by [@matheusvir], [#706] by [@janmrow] and [#764] by [@xhl123XHL352]
+
 ### Fixed
 
 - Fix a package build deprecation warning caused by a non-string `license` value in `pyproject.toml` by [@kurtmckee] in [#648]
@@ -463,14 +467,17 @@ os.PathLike]` instead of just `os.PathLike` (#347 by [@bbc2]).
 [#638]: https://github.com/theskumar/python-dotenv/pull/638
 [#640]: https://github.com/theskumar/python-dotenv/pull/640
 [#615]: https://github.com/theskumar/python-dotenv/pull/615
+[#628]: https://github.com/theskumar/python-dotenv/pull/628
 [#648]: https://github.com/theskumar/python-dotenv/pull/648
 [#663]: https://github.com/theskumar/python-dotenv/pull/663
 [#680]: https://github.com/theskumar/python-dotenv/pull/680
 [#686]: https://github.com/theskumar/python-dotenv/pull/686
 [#698]: https://github.com/theskumar/python-dotenv/pull/698
 [#700]: https://github.com/theskumar/python-dotenv/pull/700
+[#706]: https://github.com/theskumar/python-dotenv/pull/706
 [#711]: https://github.com/theskumar/python-dotenv/pull/711
 [#714]: https://github.com/theskumar/python-dotenv/pull/714
+[#764]: https://github.com/theskumar/python-dotenv/pull/764
 [790c5c0]: https://github.com/theskumar/python-dotenv/commit/790c5c02991100aa1bf41ee5330aca75edc51311
 
 <!-- contributors -->
@@ -508,10 +515,12 @@ os.PathLike]` instead of just `os.PathLike` (#347 by [@bbc2]).
 [@jadutter]: https://github.com/jadutter
 [@jamalkamaladdin]: https://github.com/jamalkamaladdin
 [@jankislinger]: https://github.com/jankislinger
+[@janmrow]: https://github.com/janmrow
 [@jctanner]: https://github.com/jctanner
 [@kurtmckee]: https://github.com/kurtmckee
 [@larsks]: https://github.com/larsks
 [@lsmith77]: https://github.com/lsmith77
+[@matheusvir]: https://github.com/matheusvir
 [@matthewfranglen]: https://github.com/matthewfranglen
 [@mgorny]: https://github.com/mgorny
 [@naorlivne]: https://github.com/naorlivne
@@ -532,6 +541,7 @@ os.PathLike]` instead of just `os.PathLike` (#347 by [@bbc2]).
 [@venthur]: https://github.com/venthur
 [@wrongontheinternet]: https://github.com/wrongontheinternet
 [@x-yuri]: https://github.com/x-yuri
+[@xhl123XHL352]: https://github.com/xhl123XHL352
 [@yannham]: https://github.com/yannham
 [@zueve]: https://github.com/zueve
 [@JYOuyang]: https://github.com/JYOuyang
