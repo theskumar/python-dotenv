@@ -10,6 +10,11 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ### Added
 
 - Add support for Python 3.15.
+- Support `${NAME-default}`, which expands to the default only if `NAME` is unset and, unlike `${NAME:-default}`, keeps an empty value ([#772])
+
+### Changed
+
+- **Breaking:** A hyphen in `${...}` now always ends the name of the variable, as in POSIX shells. If a `.env` file defines `MY-VAR=x`, `${MY-VAR}` no longer expands to `x` but to the value of `MY`, or to `VAR` if `MY` is unset ([#772])
 
 ### Fixed
 
@@ -475,6 +480,7 @@ os.PathLike]` instead of just `os.PathLike` (#347 by [@bbc2]).
 [#714]: https://github.com/theskumar/python-dotenv/pull/714
 [#715]: https://github.com/theskumar/python-dotenv/issues/715
 [#750]: https://github.com/theskumar/python-dotenv/issues/750
+[#772]: https://github.com/theskumar/python-dotenv/issues/772
 [790c5c0]: https://github.com/theskumar/python-dotenv/commit/790c5c02991100aa1bf41ee5330aca75edc51311
 
 <!-- contributors -->

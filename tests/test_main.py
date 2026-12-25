@@ -950,6 +950,19 @@ def test_dotenv_values_string_io(env, string, interpolate, expected):
         ({}, "b\na=${b:-d}", True, {"a": "d"}),
         ({"b": "c"}, "b\na=${b:-d}", False, {"a": "c", "b": "c"}),
         ({"b": "c"}, "b\na=${b:-d}", True, {"a": "c", "b": "c"}),
+        # Without a colon, the default is only used if the variable is unset
+        ({}, "a=${b-d}", False, {"a": "d"}),
+        ({}, "a=${b-d}", True, {"a": "d"}),
+        ({"b": "c"}, "a=${b-d}", True, {"a": "c", "b": "c"}),
+        ({"b": ""}, "b=c\na=${b-d}", False, {"a": "", "b": ""}),
+        ({"b": ""}, "b=c\na=${b-d}", True, {"a": "c", "b": "c"}),
+        ({"b": "c"}, "b=\na=${b-d}", True, {"a": "", "b": ""}),
+        ({}, "b\na=${b-d}", False, {"a": "d"}),
+        ({}, "b\na=${b-d}", True, {"a": "d"}),
+        ({"b": "c"}, "b\na=${b-d}", True, {"a": "c", "b": "c"}),
+        ({"b": ""}, "b\na=${b-d}", True, {"a": "", "b": ""}),
+        # The default can contain colons and hyphens
+        ({}, "a=${b-http://c-d:80/e}", True, {"a": "http://c-d:80/e"}),
     ],
 )
 def test_load_dotenv_expansion_default(env, string, override, expected):

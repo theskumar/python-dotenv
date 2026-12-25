@@ -232,9 +232,19 @@ values defined in the following list:
 - Default value, if provided.
 - Empty string.
 
-As in Bash, the default value in `${FOO:-default}` is also used if the value of
-`FOO` is empty. A [variable without a value](#variable-without-a-value) in the
-`.env` file is ignored.
+As in [POSIX shells][posix_parameter_expansion], there are two ways to provide a
+default value:
+
+| Syntax            | `FOO` has a value | `FOO` is empty | `FOO` is unset |
+| ----------------- | ----------------- | -------------- | -------------- |
+| `${FOO:-default}` | value of `FOO`    | `default`      | `default`      |
+| `${FOO-default}`  | value of `FOO`    | empty string   | `default`      |
+
+A [variable without a value](#variable-without-a-value) in the `.env` file is
+ignored.
+
+A hyphen always ends the name of the variable: `${MY-VAR}` is the value of `MY`, or
+`VAR` if `MY` is unset, even if there is a variable named `MY-VAR`.
 
 ## Related Projects
 
@@ -259,6 +269,7 @@ the support of these [awesome people][contributors].
 [pypi_link]: https://badge.fury.io/py/python-dotenv
 [pypi_badge]: https://badge.fury.io/py/python-dotenv.svg
 [python_streams]: https://docs.python.org/3/library/io.html
+[posix_parameter_expansion]: https://pubs.opengroup.org/onlinepubs/9799919799/utilities/V3_chap02.html#tag_19_06_02
 [contributors]: https://github.com/theskumar/python-dotenv/graphs/contributors
 [build_status_link]: https://github.com/theskumar/python-dotenv/actions/workflows/test.yml
 [build_status_badge]: https://github.com/theskumar/python-dotenv/actions/workflows/test.yml/badge.svg
