@@ -14,7 +14,7 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
-- **Breaking:** A hyphen in `${...}` now always ends the name of the variable, as in POSIX shells. If a `.env` file defines `MY-VAR=x`, `${MY-VAR}` no longer expands to `x` but to the value of `MY`, or to `VAR` if `MY` is unset ([#772])
+- **Breaking:** A hyphen in `${...}` now always ends the name of the variable, as in POSIX shells. If `MY-VAR=x` is defined in the `.env` file or the environment, `${MY-VAR}` no longer expands to `x` but to the value of `MY`, or to `VAR` if `MY` is unset. Likewise, the default in `${MY-VAR:-default}` is now `VAR:-default` ([#772])
 
 ### Fixed
 
