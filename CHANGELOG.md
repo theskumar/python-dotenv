@@ -7,9 +7,14 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- Support `${NAME-default}`, which expands to the default only if `NAME` is unset and, unlike `${NAME:-default}`, keeps an empty value, by [@theskumar] in [#804], building on [#778] by [@jkomalleyjr] ([#772])
+
 ### Changed
 
-- **Breaking:** `${NAME:-default}` now expands to the default when `NAME` is empty, as in POSIX shells, instead of to an empty string, by [@theskumar] in [#804], building on [#684] by [@ckarnell] and [#728] by [@TheNetherWatcher] ([#715])
+- **Breaking:** `${NAME:-default}` now expands to the default when `NAME` is empty, as in POSIX shells, instead of to an empty string. Use `${NAME-default}` to keep it empty, by [@theskumar] in [#804], building on [#684] by [@ckarnell] and [#728] by [@TheNetherWatcher] ([#715])
+- **Breaking:** A hyphen in `${...}` now always ends the name of the variable, as in POSIX shells. If a `.env` file defines `MY-VAR=x`, `${MY-VAR}` no longer expands to `x` but to the value of `MY`, or to `VAR` if `MY` is unset, by [@theskumar] in [#804] ([#772])
 
 ### Fixed
 
@@ -501,6 +506,8 @@ os.PathLike]` instead of just `os.PathLike` (#347 by [@bbc2]).
 [#744]: https://github.com/theskumar/python-dotenv/pull/744
 [#750]: https://github.com/theskumar/python-dotenv/issues/750
 [#764]: https://github.com/theskumar/python-dotenv/pull/764
+[#772]: https://github.com/theskumar/python-dotenv/issues/772
+[#778]: https://github.com/theskumar/python-dotenv/pull/778
 [#804]: https://github.com/theskumar/python-dotenv/pull/804
 [#805]: https://github.com/theskumar/python-dotenv/pull/805
 [GHSA-3f4c-pq79-c39p]: https://github.com/theskumar/python-dotenv/security/advisories/GHSA-3f4c-pq79-c39p
@@ -547,6 +554,7 @@ os.PathLike]` instead of just `os.PathLike` (#347 by [@bbc2]).
 [@jankislinger]: https://github.com/jankislinger
 [@janmrow]: https://github.com/janmrow
 [@jctanner]: https://github.com/jctanner
+[@jkomalleyjr]: https://github.com/jkomalleyjr
 [@kurtmckee]: https://github.com/kurtmckee
 [@larsks]: https://github.com/larsks
 [@lsmith77]: https://github.com/lsmith77
