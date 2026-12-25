@@ -962,8 +962,15 @@ def test_dotenv_values_string_io(env, string, interpolate, expected):
         ({}, "b\na=${b-d}", True, {"a": "d"}),
         ({"b": "c"}, "b\na=${b-d}", True, {"a": "c", "b": "c"}),
         ({"b": ""}, "b\na=${b-d}", True, {"a": "", "b": ""}),
+        # The last definition in the file has no value
+        ({}, "b=c\nb\na=${b:-d}", True, {"a": "d"}),
+        ({"b": "e"}, "b=c\nb\na=${b:-d}", True, {"a": "e", "b": "e"}),
         # The default can contain colons and hyphens
         ({}, "a=${b-http://c-d:80/e}", True, {"a": "http://c-d:80/e"}),
+        ({}, 'a="${b-c # d}"', True, {"a": "c # d"}),
+        # Nested defaults are not supported
+        ({"c": "d"}, "a=${b-${c}}", True, {"a": "${c}", "c": "d"}),
+        ({"c": "d"}, "a=${b:-${c}}", True, {"a": "${c}", "c": "d"}),
     ],
 )
 def test_load_dotenv_expansion_default(env, string, override, expected):

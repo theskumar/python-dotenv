@@ -240,8 +240,8 @@ default value:
 | `${FOO:-default}` | value of `FOO`    | `default`      | `default`      |
 | `${FOO-default}`  | value of `FOO`    | empty string   | `default`      |
 
-A [variable without a value](#variable-without-a-value) in the `.env` file is
-ignored.
+If the last definition of a variable so far in the `.env` file has [no
+value](#variable-without-a-value), the variable is treated as not defined in the file.
 
 A hyphen always ends the name of the variable: `${MY-VAR}` is the value of `MY`, or
 `VAR` if `MY` is unset, even if there is a variable named `MY-VAR`.

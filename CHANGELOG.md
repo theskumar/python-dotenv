@@ -13,8 +13,8 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
-- **Breaking:** `${NAME:-default}` now expands to the default when `NAME` is empty, as in POSIX shells, instead of to an empty string. Use `${NAME-default}` to keep it empty, by [@theskumar] in [#804], building on [#684] by [@ckarnell] and [#728] by [@TheNetherWatcher] ([#715])
-- **Breaking:** A hyphen in `${...}` now always ends the name of the variable, as in POSIX shells. If a `.env` file defines `MY-VAR=x`, `${MY-VAR}` no longer expands to `x` but to the value of `MY`, or to `VAR` if `MY` is unset, by [@theskumar] in [#804] ([#772])
+- **Breaking:** `${NAME:-default}` now expands to the default when `NAME` is empty, as in POSIX shells, instead of to an empty string, by [@theskumar] in [#804], building on [#684] by [@ckarnell] and [#728] by [@TheNetherWatcher] ([#715]). Use `${NAME-default}` to keep it empty
+- **Breaking:** A hyphen in `${...}` now always ends the name of the variable, as in POSIX shells, by [@theskumar] in [#804] ([#772]). If `MY-VAR=x` is defined in the `.env` file or the environment, `${MY-VAR}` no longer expands to `x` but to the value of `MY`, or to `VAR` if `MY` is unset. Likewise, the default in `${MY-VAR:-default}` is now `VAR:-default`
 
 ### Fixed
 
