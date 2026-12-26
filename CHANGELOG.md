@@ -7,13 +7,15 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [1.2.5] - 2026-12-26
+
 ### Added
 
-- Add support for Python 3.15.
+- Add support for Python 3.15 by [@bbc2] in [#744]
 
 ### Changed
 
-- Loading `.env` files is faster, especially large ones, by [@theskumar], building on [#628] by [@matheusvir], [#706] by [@janmrow] and [#764] by [@xhl123XHL352]
+- Loading `.env` files is faster, especially large ones, by [@theskumar] in [#805], building on [#628] by [@matheusvir], [#706] by [@janmrow] and [#764] by [@xhl123XHL352]
 
 ### Fixed
 
@@ -22,6 +24,8 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - `set_key` and `unset_key` no longer leave a `.tmp_*` file behind on Windows when writing a read-only `.env` fails, and the error raised is the one from the failed write rather than from cleaning up the temporary file by [@MohammedAlkindi] in [#686]
 - `load_dotenv`, `dotenv_values`, `get_key`, `set_key`, `unset_key` and the CLI `--file` option now expand a leading `~` to the user's home directory by [@veeceey] in [#615]
 - `find_dotenv` and the IPython `%dotenv` magic now expand a leading `~` in the file name by [@theskumar] in [#714]
+- `dotenv run` on Windows now looks up the command in `PATH`, including a `PATH` set in the `.env` file, so it uses the `python` of an activated virtual environment by [@bbc2] in [#742]
+- An invalid line ending in CRLF no longer produces an extra blank entry before the next line when parsing by [@CodingFeng101] in [#669]
 
 ### Security
 
@@ -474,6 +478,7 @@ os.PathLike]` instead of just `os.PathLike` (#347 by [@bbc2]).
 [#628]: https://github.com/theskumar/python-dotenv/pull/628
 [#648]: https://github.com/theskumar/python-dotenv/pull/648
 [#663]: https://github.com/theskumar/python-dotenv/pull/663
+[#669]: https://github.com/theskumar/python-dotenv/pull/669
 [#680]: https://github.com/theskumar/python-dotenv/pull/680
 [#686]: https://github.com/theskumar/python-dotenv/pull/686
 [#698]: https://github.com/theskumar/python-dotenv/pull/698
@@ -481,13 +486,17 @@ os.PathLike]` instead of just `os.PathLike` (#347 by [@bbc2]).
 [#706]: https://github.com/theskumar/python-dotenv/pull/706
 [#711]: https://github.com/theskumar/python-dotenv/pull/711
 [#714]: https://github.com/theskumar/python-dotenv/pull/714
+[#742]: https://github.com/theskumar/python-dotenv/pull/742
+[#744]: https://github.com/theskumar/python-dotenv/pull/744
 [#764]: https://github.com/theskumar/python-dotenv/pull/764
+[#805]: https://github.com/theskumar/python-dotenv/pull/805
 [GHSA-3f4c-pq79-c39p]: https://github.com/theskumar/python-dotenv/security/advisories/GHSA-3f4c-pq79-c39p
 [790c5c0]: https://github.com/theskumar/python-dotenv/commit/790c5c02991100aa1bf41ee5330aca75edc51311
 
 <!-- contributors -->
 
 [@23f3001135]: https://github.com/23f3001135
+[@CodingFeng101]: https://github.com/CodingFeng101
 [@EpicWink]: https://github.com/EpicWink
 [@Flimm]: https://github.com/Flimm
 [@MohammedAlkindi]: https://github.com/MohammedAlkindi
@@ -553,7 +562,8 @@ os.PathLike]` instead of just `os.PathLike` (#347 by [@bbc2]).
 [@JYOuyang]: https://github.com/JYOuyang
 [@burnout-projects]: https://github.com/burnout-projects
 [@cpackham-atlnz]: https://github.com/cpackham-atlnz
-[Unreleased]: https://github.com/theskumar/python-dotenv/compare/v1.2.4...HEAD
+[Unreleased]: https://github.com/theskumar/python-dotenv/compare/v1.2.5...HEAD
+[1.2.5]: https://github.com/theskumar/python-dotenv/compare/v1.2.4...v1.2.5
 [1.2.4]: https://github.com/theskumar/python-dotenv/compare/v1.2.3...v1.2.4
 [1.2.3]: https://github.com/theskumar/python-dotenv/compare/v1.2.2...v1.2.3
 [1.2.2]: https://github.com/theskumar/python-dotenv/compare/v1.2.1...v1.2.2
