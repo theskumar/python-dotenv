@@ -963,12 +963,12 @@ def test_dotenv_interpolation_uses_earlier_values(override):
 
 @pytest.mark.parametrize("override,expected", [(True, ""), (False, "env")])
 def test_dotenv_interpolation_of_key_without_value(override, expected):
-    stream = io.StringIO("a\nb=${a}")
+    stream = io.StringIO("A\nB=${A}")
 
-    with mock.patch.dict(os.environ, {"a": "env"}, clear=True):
+    with mock.patch.dict(os.environ, {"A": "env"}, clear=True):
         result = DotEnv(None, stream=stream, override=override).dict()
 
-    assert result == {"a": None, "b": expected}
+    assert result == {"A": None, "B": expected}
 
 
 @pytest.mark.skipif(sys.platform != "win32", reason="Windows only")
