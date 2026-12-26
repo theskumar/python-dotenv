@@ -102,6 +102,20 @@ config = {
 }
 ```
 
+Each call to `dotenv_values()` expands variables before the dictionaries are
+merged. For example, if `.env.shared` defines `DOMAIN=example.org` and
+`.env.secret` contains `API_URL=https://${DOMAIN}/api`, the second call
+cannot see the first call's `DOMAIN`. If neither key is set in the
+environment, `config["API_URL"]` will be `"https:///api"`.
+
+To use the final value of `DOMAIN`, including any environment override,
+omit `API_URL` from both files and set a default after merging:
+
+```python
+if "API_URL" not in config:
+    config["API_URL"] = f"https://{config['DOMAIN']}/api"
+```
+
 ### Parse configuration as a stream
 
 `load_dotenv` and `dotenv_values` accept [streams][python_streams] via their
