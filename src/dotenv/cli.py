@@ -129,6 +129,9 @@ def set_value(ctx: click.Context, key: Any, value: Any) -> None:
     export = ctx.obj["EXPORT"]
     try:
         success, key, value = set_key(file, key, value, quote, export)
+    except UnicodeDecodeError:
+        click.echo(f"Error reading env file: {file!r} is not valid UTF-8.", err=True)
+        sys.exit(2)
     except OSError as exc:
         print(f"Error writing env file: {exc}", file=sys.stderr)
         sys.exit(2)
@@ -168,6 +171,9 @@ def unset(ctx: click.Context, key: Any) -> None:
     quote = ctx.obj["QUOTE"]
     try:
         success, key = unset_key(file, key, quote)
+    except UnicodeDecodeError:
+        click.echo(f"Error reading env file: {file!r} is not valid UTF-8.", err=True)
+        sys.exit(2)
     except OSError as exc:
         print(f"Error writing env file: {exc}", file=sys.stderr)
         sys.exit(2)

@@ -191,6 +191,20 @@ def test_set_no_file(cli):
     assert "Missing argument" in result.output
 
 
+@pytest.mark.parametrize("args", [("set", "a", "new"), ("unset", "a")])
+def test_write_invalid_utf8(cli, dotenv_path, args):
+    original = b"a=old\nb=\xff\n"
+    dotenv_path.write_bytes(original)
+
+    result = cli.invoke(dotenv_cli, ["--file", dotenv_path, *args])
+
+    assert (result.exit_code, result.output) == (
+        2,
+        f"Error reading env file: {str(dotenv_path)!r} is not valid UTF-8.\n",
+    )
+    assert dotenv_path.read_bytes() == original
+
+
 def test_set_missing_directory(cli, tmp_path):
     dotenv_path = tmp_path / "nx_dir" / ".env"
 
