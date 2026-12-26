@@ -1,3 +1,4 @@
+import re
 from typing import Any, Optional
 
 from .main import dotenv_values, find_dotenv, get_key, load_dotenv, set_key, unset_key
@@ -31,8 +32,9 @@ def get_cli_string(
         if key:
             command.append(key)
             if value:
-                if " " in value:
-                    command.append(f'"{value}"')
+                if re.search(r"[^\w@%+=:,./-]", value, re.ASCII):
+                    escaped = re.sub(r'([\\"$`])', r"\\\1", value)
+                    command.append(f'"{escaped}"')
                 else:
                     command.append(value)
 
