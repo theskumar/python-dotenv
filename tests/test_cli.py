@@ -1,4 +1,5 @@
 import os
+import shutil
 import sys
 from pathlib import Path
 from typing import Optional
@@ -379,6 +380,44 @@ def test_run_with_path_from_env_file(tmp_path):
     result = run_dotenv(["run", "dotenv-test-command"], cwd=tmp_path, env=start_env)
 
     check_process(result, exit_code=0, stdout="x\n")
+
+
+@pytest.mark.skipif(sys.platform != "win32", reason="Windows environment names")
+@pytest.mark.parametrize("path_name", ["PATH", "Path", "path", "pAtH"])
+def test_run_with_mixed_case_path(tmp_path, path_name):
+    bin_dir = tmp_path / "bin"
+    bin_dir.mkdir()
+    shutil.copy2(os.environ["COMSPEC"], bin_dir / "dotenv-case-probe.exe")
+    (tmp_path / ".env").write_text(f"{path_name}={bin_dir}\n")
+    result = run_dotenv(
+        ["run", "dotenv-case-probe", "/c", "echo PATH_CASE_OK"], cwd=tmp_path
+    )
+    check_process(result, exit_code=0, stdout="PATH_CASE_OK\n")
+
+
+@pytest.mark.parametrize(
+    "key", ["DOTENV_CASE_VALUE", "Dotenv_Case_Value", "dotenv_case_value"]
+)
+@pytest.mark.parametrize("override", [True, False])
+def test_run_environment_key_case(tmp_path, key, override):
+    (tmp_path / ".env").write_text(f"{key}=child\n")
+    env = {**os.environ, "DOTENV_CASE_VALUE": "parent"}
+    result = run_dotenv(
+        [
+            "run",
+            "--override" if override else "--no-override",
+            sys.executable,
+            "-c",
+            "import os; print(os.environ['DOTENV_CASE_VALUE']); "
+            f"print(os.environ[{key!r}])",
+        ],
+        cwd=tmp_path,
+        env=env,
+    )
+    aliases_uppercase = sys.platform == "win32" or key == "DOTENV_CASE_VALUE"
+    uppercase_value = "child" if override and aliases_uppercase else "parent"
+    exact_value = uppercase_value if aliases_uppercase else "child"
+    check_process(result, exit_code=0, stdout=f"{uppercase_value}\n{exact_value}\n")
 
 
 @pytest.mark.skipif(sys.platform != "win32", reason="Windows-specific lookup")
