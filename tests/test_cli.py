@@ -477,3 +477,16 @@ def test_run_with_dotenv_and_command_flags(dotenv_path, tmp_path):
 
     check_process(result, exit_code=0)
     assert result.stdout.strip().startswith("dotenv, version")
+
+
+@pytest.mark.parametrize("args", [["get", "A"], ["list"], ["list", "--format", "json"]])
+def test_read_decode_error(tmp_path, monkeypatch, args):
+    monkeypatch.setenv("PYTHONUTF8", "1")
+    (tmp_path / ".env").write_bytes(b"A=private-value\nB=\xff\n")
+
+    result = run_dotenv(["--file", ".env", *args], cwd=tmp_path)
+
+    check_process(result, 2, stdout="")
+    assert "Error decoding env file" in result.stderr
+    assert "private-value" not in result.stderr
+    assert "Traceback" not in result.stderr
