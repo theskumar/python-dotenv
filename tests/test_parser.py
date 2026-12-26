@@ -1,4 +1,5 @@
 import io
+import time
 
 import pytest
 
@@ -761,3 +762,36 @@ def test_parse_stream(test_input, expected):
     result = parse_stream(io.StringIO(test_input))
 
     assert list(result) == expected
+
+
+@pytest.mark.parametrize(
+    "test_input,expected",
+    [
+        ("a=b\u00a0#c", "b"),
+        ("a=b \t #c #d", "b"),
+        ("a=b#c  d", "b#c  d"),
+        ("a=b  c#d", "b  c#d"),
+    ],
+)
+def test_parse_stream_inline_comment(test_input, expected):
+    (binding,) = parse_stream(io.StringIO(test_input))
+
+    assert binding.value == expected
+
+
+def test_parse_stream_line_number_after_mixed_newlines():
+    result = list(parse_stream(io.StringIO('a="1\r\n2\n3\n4\r5"\nb=c')))
+
+    assert [binding.original.line for binding in result] == [1, 6]
+
+
+@pytest.mark.parametrize("end", ["", "#"])
+def test_parse_stream_long_whitespace(end):
+    value = "x" + " " * 200_000 + "y" + end
+    start = time.process_time()
+
+    (binding,) = parse_stream(io.StringIO(f"a={value}"))
+
+    # Generous, since this normally takes milliseconds.
+    assert time.process_time() - start < 5
+    assert binding.value == value
