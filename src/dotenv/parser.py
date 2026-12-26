@@ -18,7 +18,8 @@ def make_regex(string: str, extra_flags: int = 0) -> Pattern[str]:
 _multiline_whitespace = make_regex(r"\s*", extra_flags=re.MULTILINE)
 _whitespace = make_regex(r"[^\S\r\n]*")
 _export = make_regex(r"(?:export[^\S\r\n]+)?")
-_single_quoted_key = make_regex(r"'([^']+)'")
+# A later binding's opening quote cannot terminate an unfinished key.
+_single_quoted_key = make_regex(r"'([^']+)'(?=[^\S\r\n]*(?:[=#\r\n]|$))")
 _unquoted_key = make_regex(r"([^=\#\s]+)")
 _equal_sign = make_regex(r"(=[^\S\r\n]*)")
 # A backslash always escapes the character after it, so that an escaped

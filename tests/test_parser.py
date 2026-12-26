@@ -779,6 +779,22 @@ def test_parse_stream_inline_comment(test_input, expected):
     assert binding.value == expected
 
 
+def test_multiline_quoted_key_with_assignment():
+    (binding,) = parse_stream(io.StringIO("'first\nsecond' = value"))
+    assert (binding.key, binding.value) == ("first\nsecond", "value")
+
+
+@pytest.mark.parametrize("newline", ["\n", "\r\n", "\r"])
+def test_unclosed_quoted_key_does_not_consume_following_bindings(newline):
+    stream = io.StringIO(newline.join(["'unfinished", "B=two", "'C'=three"]))
+
+    invalid, second, third = parse_stream(stream)
+
+    assert invalid.error
+    assert (second.key, second.value, second.original.line) == ("B", "two", 2)
+    assert (third.key, third.value, third.original.line) == ("C", "three", 3)
+
+
 def test_parse_stream_line_number_after_mixed_newlines():
     result = list(parse_stream(io.StringIO('a="1\r\n2\n3\n4\r5"\nb=c')))
 
