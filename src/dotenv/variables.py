@@ -90,6 +90,20 @@ def parse_variables(value: str) -> Iterator[Atom]:
                 break
             default = value[default_start:end]
 
+        # An odd number of backslashes before "${" escapes the variable:
+        # "\${name}" is the literal text "${name}", not an expansion.
+        backslashes = 0
+        index = start - 1
+        while index >= cursor and value[index] == "\\":
+            backslashes += 1
+            index -= 1
+        if backslashes % 2 == 1:
+            if start - 1 > cursor:
+                yield Literal(value=value[cursor : start - 1])
+            yield Literal(value=value[start:end])
+            cursor = end
+            continue
+
         if start > cursor:
             yield Literal(value=value[cursor:start])
 
