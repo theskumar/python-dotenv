@@ -413,6 +413,24 @@ def test_run_without_cmd(tmp_path):
     assert "Invalid value for '-f'" in result.stderr
 
 
+def test_run_unreadable_file(cli, dotenv_path, monkeypatch):
+    """`run` reports an unreadable .env file like `get`/`list` do (exit 2),
+    instead of a traceback. Click's own path check already rejects a
+    chmod-000 file, so the read failure itself is simulated here."""
+
+    def _raise(self):
+        raise OSError(13, "Permission denied", str(dotenv_path))
+
+    monkeypatch.setattr("dotenv.cli.DotEnv.dict", _raise)
+
+    result = cli.invoke(dotenv_cli, ["--file", dotenv_path, "run", "printenv", "A"])
+
+    assert (result.exit_code, result.output) == (
+        2,
+        f"Error opening env file: [Errno 13] Permission denied: {str(dotenv_path)!r}\n",
+    )
+
+
 def test_run_with_invalid_cmd(dotenv_path, tmp_path):
     result = run_dotenv(
         ["--file", str(dotenv_path), "run", "i_do_not_exist"],
