@@ -844,29 +844,33 @@ def test_load_dotenv_file_stream(dotenv_path):
     assert os.environ == {"a": "b"}
 
 
-def test_load_dotenv_in_current_dir(tmp_path):
-    dotenv_path = tmp_path / ".env"
-    dotenv_path.write_bytes(b"a=b")
-    code_path = tmp_path / "code.py"
+def test_load_dotenv_from_script_dir(tmp_path, monkeypatch):
+    monkeypatch.delenv("DOTENV_TEST_SOURCE", raising=False)
+    monkeypatch.delenv("PYTHON_DOTENV_DISABLED", raising=False)
+    script_dir = tmp_path / "app"
+    script_dir.mkdir()
+    (tmp_path / ".env").write_text("DOTENV_TEST_SOURCE=cwd\n")
+    (script_dir / ".env").write_text("DOTENV_TEST_SOURCE=script\n")
+    code_path = script_dir / "code.py"
     code_path.write_text(
         textwrap.dedent("""
         import dotenv
         import os
 
         dotenv.load_dotenv(verbose=True)
-        print(os.environ['a'])
+        print(os.environ['DOTENV_TEST_SOURCE'])
     """)
     )
-    os.chdir(tmp_path)
 
     result = subprocess.run(
         [sys.executable, str(code_path)],
+        cwd=tmp_path,
         capture_output=True,
         text=True,
         check=True,
     )
 
-    assert result.stdout == "b\n"
+    assert result.stdout == "script\n"
 
 
 def test_dotenv_values_file(dotenv_path):
