@@ -79,6 +79,8 @@ See the section "[File format](#file-format)" below for more information about w
 
 ### Load configuration without altering the environment
 
+> **Note:** Shell-style `source` or `.` directives are not supported inside `.env` files. If you want to include one `.env` file from another, you must use the `dotenv_values()` function in your code to combine them, as shown in the example below.
+
 The function `dotenv_values` works more or less the same way as `load_dotenv`,
 except it doesn't touch the environment, it just returns a `dict` with the
 values parsed from the `.env` file.
