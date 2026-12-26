@@ -34,6 +34,15 @@ _rest_of_line = make_regex(r"[^\r\n]*(?:\r\n|\n|\r)?")
 _double_quote_escapes = make_regex(r"\\[\\'\"abfnrtv]")
 _single_quote_escapes = make_regex(r"\\[\\']")
 
+# Only a complete quoted assignment on one physical line can be recovered.
+_quoted_binding = make_regex(
+    rf"{_whitespace.pattern}{_export.pattern}"
+    rf"(?:{_single_quoted_key.pattern}|(?!'){_unquoted_key.pattern})"
+    rf"{_whitespace.pattern}{_equal_sign.pattern}"
+    rf"(?P<value>{_single_quoted_value.pattern}|{_double_quoted_value.pattern})"
+    rf"{_comment.pattern}{_end_of_line.pattern}"
+)
+
 
 class Original(NamedTuple):
     string: str
@@ -83,6 +92,21 @@ class Reader:
 
     def set_mark(self) -> None:
         self.mark.set(self.position)
+
+    def skip_invalid_binding(self) -> None:
+        # Only retry the last line if the quote we just consumed actually
+        # opens a new binding's value. Earlier lines belong to the bad value.
+        consumed = self.get_marked().string
+        offset = max(consumed.rfind("\r"), consumed.rfind("\n")) + 1
+        quote = self.position.chars - 1
+        line = self.position.line
+        self.read_regex(_rest_of_line)
+
+        if consumed[:offset].strip():
+            start = self.mark.chars + offset
+            match = _quoted_binding.fullmatch(self.string, start, self.position.chars)
+            if match and match.start("value") == quote:
+                self.position = Position(start, line)
 
     def get_marked(self) -> Original:
         return Original(
@@ -184,7 +208,7 @@ def parse_binding(reader: Reader) -> Binding:
             error=False,
         )
     except Error:
-        reader.read_regex(_rest_of_line)
+        reader.skip_invalid_binding()
         return Binding(
             key=None,
             value=None,
