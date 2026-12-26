@@ -1,3 +1,4 @@
+import errno
 import json
 import os
 import re
@@ -274,4 +275,9 @@ def run_command(command: List[str], env: Dict[str, str]) -> None:
             os.execvpe(command[0], args=command, env=cmd_env)
         except FileNotFoundError:
             print(f"Command not found: {command[0]}", file=sys.stderr)
+            sys.exit(1)
+        except OSError as exc:
+            if exc.errno != errno.ENOEXEC:
+                raise
+            print(f"Exec format error: {command[0]}", file=sys.stderr)
             sys.exit(1)

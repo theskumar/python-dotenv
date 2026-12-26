@@ -514,6 +514,19 @@ def test_run_with_invalid_cmd(dotenv_path, tmp_path):
     assert "Command not found: i_do_not_exist" in result.stderr
 
 
+@pytest.mark.skipif(sys.platform == "win32", reason="POSIX exec format error")
+def test_run_with_invalid_executable_format(dotenv_path, tmp_path):
+    command = tmp_path / "invalid-format"
+    command.write_bytes(b"invalid executable\n")
+    command.chmod(0o700)
+
+    result = run_dotenv(["--file", str(dotenv_path), "run", str(command)], cwd=tmp_path)
+
+    check_process(result, exit_code=1)
+    assert f"Exec format error: {command}" in result.stderr
+    assert "Traceback" not in result.stderr
+
+
 def test_run_with_env_missing_and_invalid_cmd(tmp_path):
     """
     Check that an .env file missing takes precedence over a command not found error.
