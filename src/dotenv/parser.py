@@ -17,7 +17,9 @@ def make_regex(string: str, extra_flags: int = 0) -> Pattern[str]:
 
 _multiline_whitespace = make_regex(r"\s*", extra_flags=re.MULTILINE)
 _whitespace = make_regex(r"[^\S\r\n]*")
-_export = make_regex(r"(?:export[^\S\r\n]+)?")
+# Only treat `export` as a prefix when horizontal whitespace is followed by
+# the start of a key, not `=`, `#`, or end of line (e.g. `export = 1`).
+_export = make_regex(r"(?:export[^\S\r\n]+(?=[^=\#\s]))?")
 _single_quoted_key = make_regex(r"'([^']+)'")
 _unquoted_key = make_regex(r"([^=\#\s]+)")
 _equal_sign = make_regex(r"(=[^\S\r\n]*)")
