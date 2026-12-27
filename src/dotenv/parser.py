@@ -21,10 +21,12 @@ _export = make_regex(r"(?:export[^\S\r\n]+)?")
 _single_quoted_key = make_regex(r"'([^']+)'")
 _unquoted_key = make_regex(r"([^=\#\s]+)")
 _equal_sign = make_regex(r"(=[^\S\r\n]*)")
+# Match ordinary text in runs so the regex engine only needs one repeat
+# per escape instead of one per character.
 # A backslash always escapes the character after it, so that an escaped
 # backslash (`\\`) is not mistaken for the start of an escaped quote.
-_single_quoted_value = make_regex(r"'((?:\\.|[^'\\])*)'", extra_flags=re.DOTALL)
-_double_quoted_value = make_regex(r'"((?:\\.|[^"\\])*)"', extra_flags=re.DOTALL)
+_single_quoted_value = make_regex(r"'([^'\\]*(?:\\.[^'\\]*)*)'", extra_flags=re.DOTALL)
+_double_quoted_value = make_regex(r'"([^"\\]*(?:\\.[^"\\]*)*)"', extra_flags=re.DOTALL)
 _unquoted_value = make_regex(r"([^\r\n]*)")
 # The lookbehind only tries each run of whitespace once, from its first character.
 _inline_comment = make_regex(r"(?<!\s)\s+#.*")

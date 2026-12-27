@@ -795,3 +795,13 @@ def test_parse_stream_long_whitespace(end):
     # Generous, since this normally takes milliseconds.
     assert time.process_time() - start < 5
     assert binding.value == value
+
+
+@pytest.mark.parametrize("quote", ["'", '"'])
+def test_parse_stream_long_quoted_runs(quote):
+    run = "x" * 4096
+    value = f"{run}\\{quote}\\{quote}{run}\\\\"
+    first, second = parse_stream(io.StringIO(f"a={quote}{value}{quote}\nb=c"))
+
+    assert first.value == f"{run}{quote}{quote}{run}\\"
+    assert second.key == "b"
