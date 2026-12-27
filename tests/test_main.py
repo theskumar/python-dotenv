@@ -6,6 +6,7 @@ import stat
 import subprocess
 import sys
 import textwrap
+import time
 from unittest import mock
 
 import pytest
@@ -948,3 +949,58 @@ def test_dotenv_values_empty_value_with_inline_comment(string, expected):
     result = dotenv.dotenv_values(stream=io.StringIO(string))
 
     assert result == expected
+
+
+@pytest.mark.parametrize("override", [True, False])
+def test_dotenv_interpolation_uses_earlier_values(override):
+    stream = io.StringIO("a=1\nb=${a}\na=2\nc=${a}${b}")
+
+    with mock.patch.dict(os.environ, {}, clear=True):
+        result = DotEnv(None, stream=stream, override=override).dict()
+
+    assert result == {"a": "2", "b": "1", "c": "21"}
+
+
+@pytest.mark.parametrize("override,expected", [(True, ""), (False, "env")])
+def test_dotenv_interpolation_of_key_without_value(override, expected):
+    stream = io.StringIO("A\nB=${A}")
+
+    with mock.patch.dict(os.environ, {"A": "env"}, clear=True):
+        result = DotEnv(None, stream=stream, override=override).dict()
+
+    assert result == {"A": None, "B": expected}
+
+
+@pytest.mark.skipif(sys.platform != "win32", reason="Windows only")
+def test_dotenv_values_interpolation_is_case_sensitive_on_windows():
+    with mock.patch.dict(os.environ, {"DOTENV_TEST_FOO": "env"}):
+        result = dotenv.dotenv_values(stream=io.StringIO("a=${dotenv_test_foo}"))
+
+    assert result == {"a": ""}
+
+
+@pytest.mark.parametrize(
+    "string,copies",
+    [("", 0), ("# c", 0), ("a", 0), ("a=b\nc=$d", 0), ("a=${b}\nc=${d}", 1)],
+)
+def test_resolve_variables_copies_environment_at_most_once(string, copies):
+    environ = mock.MagicMock()
+    environ.keys.return_value = []
+
+    with mock.patch.object(dotenv.main, "os", mock.Mock(environ=environ)):
+        dotenv.dotenv_values(stream=io.StringIO(string))
+
+    assert environ.keys.call_count == copies
+
+
+@pytest.mark.parametrize("value", ["v", "${a0}"])
+def test_dotenv_values_many_variables(value):
+    count = 50_000
+    string = "".join(f"a{i}={value}\n" for i in range(count))
+    start = time.process_time()
+
+    result = dotenv.dotenv_values(stream=io.StringIO(string))
+
+    # Generous, since this normally takes well under a second.
+    assert time.process_time() - start < 10
+    assert len(result) == count

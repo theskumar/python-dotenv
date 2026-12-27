@@ -4,8 +4,7 @@ import os
 import pathlib
 import stat
 import sys
-import tempfile
-from collections import OrderedDict
+from collections import ChainMap, OrderedDict
 from contextlib import contextmanager
 from typing import IO, Dict, Iterable, Iterator, Mapping, Optional, Tuple, Union
 
@@ -164,6 +163,9 @@ def rewrite(
     encoding: Optional[str],
     follow_symlinks: bool = False,
 ) -> Iterator[Tuple[IO[str], IO[str]]]:
+    # Only needed for writing, and slow to import compared to the rest.
+    import tempfile
+
     if follow_symlinks:
         path = os.path.realpath(path)
 
@@ -335,22 +337,23 @@ def resolve_variables(
     override: bool,
 ) -> Mapping[str, Optional[str]]:
     new_values: Dict[str, Optional[str]] = {}
+    env: Optional[Mapping[str, Optional[str]]] = None
 
     for name, value in values:
-        if value is None:
-            result = None
-        else:
-            atoms = parse_variables(value)
-            env: Dict[str, Optional[str]] = {}
-            if override:
-                env.update(os.environ)  # type: ignore
-                env.update(new_values)
-            else:
-                env.update(new_values)
-                env.update(os.environ)  # type: ignore
-            result = "".join(atom.resolve(env) for atom in atoms)
+        if value is not None and "${" in value:
+            if env is None:
+                # Copied once, and only if needed. It's a plain dict because
+                # `os.environ` lookups are case-insensitive on Windows.
+                environ: Dict[str, Optional[str]] = dict(os.environ)
+                # `new_values` is filled in below, so each value sees the ones before it.
+                env = (
+                    ChainMap(new_values, environ)
+                    if override
+                    else ChainMap(environ, new_values)
+                )
+            value = "".join(atom.resolve(env) for atom in parse_variables(value))
 
-        new_values[name] = result
+        new_values[name] = value
 
     return new_values
 

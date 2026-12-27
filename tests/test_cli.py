@@ -1,5 +1,6 @@
 import os
 import shutil
+import subprocess
 import sys
 from pathlib import Path
 from typing import Optional
@@ -39,6 +40,96 @@ def test_list(
     result = cli.invoke(dotenv_cli, args)
 
     assert (result.exit_code, result.output) == (0, expected)
+
+
+# The payloads create MARKER if evaluated (GHSA-3f4c-pq79-c39p).
+INVALID_SHELL_KEYS = [
+    pytest.param("'A\nB=1; touch MARKER; #'", id="newline-poc"),
+    pytest.param("'A\n'", id="trailing-newline"),
+    pytest.param("'$(touch MARKER)'", id="command-substitution"),
+    pytest.param("$(touch${IFS}MARKER)", id="command-substitution-unquoted"),
+    pytest.param("'`touch MARKER`'", id="backticks"),
+    pytest.param("x;touch${IFS}MARKER;y", id="semicolon"),
+    pytest.param("'a|touch MARKER|b'", id="pipe"),
+    pytest.param("'my key'", id="space"),
+    pytest.param("'a=b'", id="equals"),
+    pytest.param("1A", id="leading-digit"),
+    pytest.param("A.B", id="dot"),
+    pytest.param("my-key", id="dash"),
+    pytest.param("ÉTÉ", id="non-ascii"),
+]
+
+
+@pytest.mark.parametrize("output_format", ["shell", "export"])
+@pytest.mark.parametrize("key", INVALID_SHELL_KEYS)
+def test_list_shell_formats_skip_invalid_keys(tmp_path, output_format, key):
+    marker = tmp_path / "pwned"
+    dotenv_path = tmp_path / ".env"
+    key = key.replace("MARKER", str(marker))
+    dotenv_path.write_text(f"{key}=1\nGOOD=ok\n", encoding="utf-8")
+
+    result = run_dotenv(["--file", str(dotenv_path), "list", "--format", output_format])
+
+    prefix = "export " if output_format == "export" else ""
+    check_process(result, exit_code=0, stdout=f"{prefix}GOOD=ok\n")
+    assert "not a valid shell variable name" in result.stderr
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="requires a POSIX shell")
+@pytest.mark.parametrize("output_format", ["shell", "export"])
+def test_list_shell_formats_are_safe_to_eval(tmp_path, output_format):
+    marker = tmp_path / "pwned"
+    dotenv_path = tmp_path / ".env"
+    invalid = [p.values[0].replace("MARKER", str(marker)) for p in INVALID_SHELL_KEYS]
+    valid = [
+        "A=1",
+        "_b=2",
+        "C_3='a b'",
+        'lower="it\'s"',
+        "export D=4",
+        "VALUE_PAYLOAD='$(touch MARKER); `touch MARKER`'".replace(
+            "MARKER", str(marker)
+        ),
+    ]
+    dotenv_path.write_text(
+        "".join(f"{key}=1\n" for key in invalid) + "\n".join(valid) + "\n",
+        encoding="utf-8",
+    )
+    listed = run_dotenv(["--file", str(dotenv_path), "list", "--format", output_format])
+    check_process(listed, exit_code=0)
+
+    result = subprocess.run(
+        [
+            "sh",
+            "-c",
+            'eval "$1" && printf "%s|" "$A" "$_b" "$C_3" "$lower" "$D" "$VALUE_PAYLOAD"',
+            "sh",
+            listed.stdout,
+        ],
+        capture_output=True,
+        text=True,
+    )
+
+    assert not marker.exists()
+    assert (result.returncode, result.stderr) == (0, "")
+    assert result.stdout == (f"1|2|a b|it's|4|$(touch {marker}); `touch {marker}`|")
+
+
+@pytest.mark.parametrize(
+    "output_format,expected",
+    [
+        ("simple", "A.B=1\nmy key=2\n"),
+        ("json", '{\n  "A.B": "1",\n  "my key": "2"\n}\n'),
+    ],
+)
+def test_list_other_formats_keep_non_shell_keys(tmp_path, output_format, expected):
+    dotenv_path = tmp_path / ".env"
+    dotenv_path.write_text("A.B=1\n'my key'=2\n")
+
+    result = run_dotenv(["--file", str(dotenv_path), "list", "--format", output_format])
+
+    check_process(result, exit_code=0, stdout=expected)
+    assert result.stderr == ""
 
 
 def test_list_non_existent_file(cli):
