@@ -900,6 +900,8 @@ def test_dotenv_values_file(dotenv_path):
         ({"b": "c"}, "a='${b}'", True, {"a": "c"}),
         # With surrounding text
         ({"b": "c"}, "a=x${b}y", True, {"a": "xcy"}),
+        ({"b": "c"}, r"a=\${b}", True, {"a": "${b}"}),
+        ({"b": "c"}, r'a="\${b}"', True, {"a": "${b}"}),
         # Self-referential
         ({"a": "b"}, "a=${a}", True, {"a": "b"}),
         ({}, "a=${a}", True, {"a": ""}),
