@@ -1,5 +1,6 @@
 import json
 import os
+import re
 import shlex
 import shutil
 import sys
@@ -20,6 +21,9 @@ except ImportError:
 
 from .main import DotEnv, dotenv_values, set_key, unset_key
 from .version import __version__
+
+# Keys that are safe to print for a shell (GHSA-3f4c-pq79-c39p).
+_shell_variable_name = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
 
 
 def enumerate_env() -> Optional[str]:
@@ -91,7 +95,9 @@ def stream_file(path: os.PathLike) -> Iterator[IO[str]]:
     default="simple",
     type=click.Choice(["simple", "json", "shell", "export"]),
     help="The format in which to display the list. Default format is simple, "
-    "which displays name=value without quotes.",
+    "which displays name=value without quotes. The shell and export formats "
+    "quote values for a POSIX shell and skip keys that are not valid shell "
+    "variable names.",
 )
 def list_values(ctx: click.Context, output_format: str) -> None:
     """Display all the stored key/value."""
@@ -106,10 +112,17 @@ def list_values(ctx: click.Context, output_format: str) -> None:
         prefix = "export " if output_format == "export" else ""
         for k in sorted(values):
             v = values[k]
-            if v is not None:
-                if output_format in ("export", "shell"):
-                    v = shlex.quote(v)
-                click.echo(f"{prefix}{k}={v}")
+            if v is None:
+                continue
+            if output_format in ("export", "shell"):
+                if _shell_variable_name.fullmatch(k) is None:
+                    click.echo(
+                        f"Skipping key {k!r}: not a valid shell variable name",
+                        err=True,
+                    )
+                    continue
+                v = shlex.quote(v)
+            click.echo(f"{prefix}{k}={v}")
 
 
 @cli.command(name="set")
