@@ -7,6 +7,10 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Fixed
+
+- `load_dotenv`, `dotenv_values` and `get_key` now warn when the given `.env` path is a directory instead of silently loading nothing by [@boriskozak] in [#427]
+
 ## [1.2.5] - 2026-12-26
 
 ### Added
@@ -486,6 +490,7 @@ os.PathLike]` instead of just `os.PathLike` (#347 by [@bbc2]).
 [#706]: https://github.com/theskumar/python-dotenv/pull/706
 [#711]: https://github.com/theskumar/python-dotenv/pull/711
 [#714]: https://github.com/theskumar/python-dotenv/pull/714
+[#427]: https://github.com/theskumar/python-dotenv/issues/427
 [#742]: https://github.com/theskumar/python-dotenv/pull/742
 [#744]: https://github.com/theskumar/python-dotenv/pull/744
 [#764]: https://github.com/theskumar/python-dotenv/pull/764
@@ -561,6 +566,7 @@ os.PathLike]` instead of just `os.PathLike` (#347 by [@bbc2]).
 [@zueve]: https://github.com/zueve
 [@JYOuyang]: https://github.com/JYOuyang
 [@burnout-projects]: https://github.com/burnout-projects
+[@boriskozak]: https://github.com/boriskozak
 [@cpackham-atlnz]: https://github.com/cpackham-atlnz
 [Unreleased]: https://github.com/theskumar/python-dotenv/compare/v1.2.5...HEAD
 [1.2.5]: https://github.com/theskumar/python-dotenv/compare/v1.2.4...v1.2.5
