@@ -1,4 +1,5 @@
 import os
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -470,6 +471,114 @@ def test_run_with_path_from_env_file(tmp_path):
     result = run_dotenv(["run", "dotenv-test-command"], cwd=tmp_path, env=start_env)
 
     check_process(result, exit_code=0, stdout="x\n")
+
+
+@pytest.mark.skipif(sys.platform != "win32", reason="Windows environment names")
+@pytest.mark.parametrize("path_name", ["PATH", "Path", "path", "pAtH"])
+def test_run_with_mixed_case_path(tmp_path, path_name):
+    bin_dir = tmp_path / "bin"
+    bin_dir.mkdir()
+    shutil.copy2(os.environ["COMSPEC"], bin_dir / "dotenv-case-probe.exe")
+    (tmp_path / ".env").write_text(f"{path_name}={bin_dir}\n")
+    result = run_dotenv(
+        ["run", "dotenv-case-probe", "/c", "echo PATH_CASE_OK"], cwd=tmp_path
+    )
+    check_process(result, exit_code=0, stdout="PATH_CASE_OK\n")
+
+
+@pytest.mark.skipif(sys.platform != "win32", reason="Windows environment names")
+@pytest.mark.parametrize("names", [("PATH", "Path", "PATH"), ("Path", "PATH", "Path")])
+@pytest.mark.parametrize("override", [True, False])
+def test_run_repeated_mixed_case_path(tmp_path, names, override):
+    directories = [tmp_path / name for name in ("first bin", "middle bin", "last bin")]
+    parent_bin = tmp_path / "parent bin"
+    for directory in [*directories, parent_bin]:
+        directory.mkdir()
+    expected_bin = directories[-1] if override else parent_bin
+    shutil.copy2(os.environ["COMSPEC"], expected_bin / "dotenv-repeat-probe.exe")
+    (tmp_path / ".env").write_text(
+        "".join(
+            f"{name}={directory}\n"
+            for name, directory in zip(names, directories, strict=True)
+        )
+    )
+    env = {**os.environ, "PATH": os.pathsep.join([str(parent_bin), os.environ["PATH"]])}
+    result = run_dotenv(
+        [
+            "run",
+            "--override" if override else "--no-override",
+            "dotenv-repeat-probe",
+            "/d",
+            "/c",
+            "echo REPEATED_PATH_OK",
+        ],
+        cwd=tmp_path,
+        env=env,
+    )
+    check_process(result, exit_code=0, stdout="REPEATED_PATH_OK\n")
+
+
+@pytest.mark.parametrize("last_value", ["last", "${DOTENV_REVIEW_REPEAT}/last", None])
+def test_run_repeated_environment_keys(tmp_path, last_value):
+    final = "DOTENV_REVIEW_REPEAT"
+    if last_value is not None:
+        final += f"={last_value}"
+    (tmp_path / ".env").write_text(
+        "DOTENV_REVIEW_REPEAT=first\nDotenv_Review_Repeat=middle\n" + final + "\n"
+    )
+    env = dict(os.environ)
+    env.pop("DOTENV_REVIEW_REPEAT", None)
+    env.pop("Dotenv_Review_Repeat", None)
+    result = run_dotenv(
+        [
+            "run",
+            sys.executable,
+            "-c",
+            "import os; print(os.environ.get('DOTENV_REVIEW_REPEAT', 'absent')); "
+            "print(os.environ['Dotenv_Review_Repeat'])",
+        ],
+        cwd=tmp_path,
+        env=env,
+    )
+    if sys.platform == "win32":
+        expected = (
+            "middle"
+            if last_value is None
+            else last_value.replace("${DOTENV_REVIEW_REPEAT}", "first")
+        )
+        check_process(result, exit_code=0, stdout=f"{expected}\n{expected}\n")
+    else:
+        expected = (
+            "absent"
+            if last_value is None
+            else last_value.replace("${DOTENV_REVIEW_REPEAT}", "first")
+        )
+        check_process(result, exit_code=0, stdout=f"{expected}\nmiddle\n")
+
+
+@pytest.mark.parametrize(
+    "key", ["DOTENV_CASE_VALUE", "Dotenv_Case_Value", "dotenv_case_value"]
+)
+@pytest.mark.parametrize("override", [True, False])
+def test_run_environment_key_case(tmp_path, key, override):
+    (tmp_path / ".env").write_text(f"{key}=child\n")
+    env = {**os.environ, "DOTENV_CASE_VALUE": "parent"}
+    result = run_dotenv(
+        [
+            "run",
+            "--override" if override else "--no-override",
+            sys.executable,
+            "-c",
+            "import os; print(os.environ['DOTENV_CASE_VALUE']); "
+            f"print(os.environ[{key!r}])",
+        ],
+        cwd=tmp_path,
+        env=env,
+    )
+    aliases_uppercase = sys.platform == "win32" or key == "DOTENV_CASE_VALUE"
+    uppercase_value = "child" if override and aliases_uppercase else "parent"
+    exact_value = uppercase_value if aliases_uppercase else "child"
+    check_process(result, exit_code=0, stdout=f"{uppercase_value}\n{exact_value}\n")
 
 
 @pytest.mark.skipif(sys.platform != "win32", reason="Windows-specific lookup")

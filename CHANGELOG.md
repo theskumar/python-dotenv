@@ -7,6 +7,10 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Fixed
+
+- `dotenv run` now resolves mixed-case `Path` overrides like `PATH` on Windows, while keeping environment names case-sensitive on POSIX (#761).
+
 ## [1.2.5] - 2026-12-26
 
 ### Added
