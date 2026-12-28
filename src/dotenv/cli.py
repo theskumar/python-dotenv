@@ -5,7 +5,7 @@ import shlex
 import shutil
 import sys
 from contextlib import contextmanager
-from typing import IO, Any, Dict, Iterator, List, Optional
+from typing import IO, Any, Dict, Iterable, Iterator, List, Optional
 
 if sys.platform == "win32":
     from subprocess import Popen
@@ -19,7 +19,7 @@ except ImportError:
     )
     sys.exit(1)
 
-from .main import DotEnv, dotenv_values, set_key, unset_key
+from .main import DotEnv, dotenv_values, resolve_variables, set_key, unset_key
 from .version import __version__
 
 # Keys that are safe to print for a shell (GHSA-3f4c-pq79-c39p).
@@ -211,10 +211,17 @@ def run(ctx: click.Context, override: bool, commandline: tuple[str, ...]) -> Non
         raise click.BadParameter(
             f"Invalid value for '-f' \"{file}\" does not exist.", ctx=ctx
         )
+    dotenv = DotEnv(file, override=override, encoding="utf-8")
+    entries: Iterable[tuple[str, Optional[str]]]
+    if sys.platform == "win32":
+        raw_values = list(dotenv.parse())
+        resolved_values = resolve_variables(raw_values, override=override)
+        # Fold names in source order, after preserving interpolation semantics.
+        entries = ((key.upper(), resolved_values[key]) for key, _ in raw_values)
+    else:
+        entries = dotenv.dict().items()
     dotenv_as_dict = {
-        k: v
-        for (k, v) in DotEnv(file, override=override, encoding="utf-8").dict().items()
-        if v is not None and (override or k not in os.environ)
+        k: v for k, v in entries if v is not None and (override or k not in os.environ)
     }
 
     if not commandline:
