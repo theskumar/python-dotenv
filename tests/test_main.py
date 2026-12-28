@@ -12,7 +12,7 @@ from unittest import mock
 import pytest
 
 import dotenv
-from dotenv.main import DotEnv
+from dotenv.main import DotEnv, resolve_variables
 
 
 def test_set_key_no_file(tmp_path):
@@ -996,6 +996,17 @@ def test_resolve_variables_copies_environment_at_most_once(string, copies):
         dotenv.dotenv_values(stream=io.StringIO(string))
 
     assert environ.keys.call_count == copies
+
+
+def test_resolve_variables_accepts_two_and_three_tuples():
+    # 2-tuples are the historical form; 3-tuples carry the single-quoted
+    # flag. Both must work, including mixed in a single call.
+    values = [("a", "${b}"), ("c", "${b}", False), ("d", "${b}", True)]
+
+    with mock.patch.dict(os.environ, {"b": "env"}, clear=True):
+        result = resolve_variables(values, override=False)
+
+    assert result == {"a": "env", "c": "env", "d": "${b}"}
 
 
 @pytest.mark.parametrize("value", ["v", "${a0}"])

@@ -341,14 +341,21 @@ def unset_key(
 
 
 def resolve_variables(
-    values: Iterable[Tuple[str, Optional[str], bool]],
+    values: Iterable[Union[Tuple[str, Optional[str]], Tuple[str, Optional[str], bool]]],
     override: bool,
 ) -> Mapping[str, Optional[str]]:
     new_values: Dict[str, Optional[str]] = {}
     env: Optional[Mapping[str, Optional[str]]] = None
 
-    for name, value, single_quoted in values:
-      # Single-quoted values are literal: no variable expansion.
+    for item in values:
+        # Accept the historical 2-tuple form as well as the 3-tuple form
+        # carrying the single-quoted flag, so existing callers don't break.
+        if len(item) == 2:
+            name, value = item
+            single_quoted = False
+        else:
+            name, value, single_quoted = item
+        # Single-quoted values are literal: no variable expansion.
         if value is not None and not single_quoted and "${" in value:
             if env is None:
                 # Copied once, and only if needed. It's a plain dict because
