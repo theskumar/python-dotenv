@@ -7,6 +7,7 @@ import subprocess
 import sys
 import textwrap
 import time
+from typing import List, Optional, Tuple, Union
 from unittest import mock
 
 import pytest
@@ -1001,12 +1002,18 @@ def test_resolve_variables_copies_environment_at_most_once(string, copies):
 def test_resolve_variables_accepts_two_and_three_tuples():
     # 2-tuples are the historical form; 3-tuples carry the single-quoted
     # flag. Both must work, including mixed in a single call.
-    values = [("a", "${b}"), ("c", "${b}", False), ("d", "${b}", True)]
+    # Uppercase B: environment variable names are case-insensitive on
+    # Windows, where a lowercase name would be stored uppercase.
+    values: List[Union[Tuple[str, Optional[str]], Tuple[str, Optional[str], bool]]] = [
+        ("a", "${B}"),
+        ("c", "${B}", False),
+        ("d", "${B}", True),
+    ]
 
-    with mock.patch.dict(os.environ, {"b": "env"}, clear=True):
+    with mock.patch.dict(os.environ, {"B": "env"}, clear=True):
         result = resolve_variables(values, override=False)
 
-    assert result == {"a": "env", "c": "env", "d": "${b}"}
+    assert result == {"a": "env", "c": "env", "d": "${B}"}
 
 
 @pytest.mark.parametrize("value", ["v", "${a0}"])
