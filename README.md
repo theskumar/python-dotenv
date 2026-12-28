@@ -232,6 +232,27 @@ values defined in the following list:
 - Default value, if provided.
 - Empty string.
 
+If `${DOMAIN}/app` appears literally in `ROOT_URL`, check whether the process
+already had a value for `ROOT_URL`. Interpolation expands references in the file.
+It does not rewrite values inherited from the environment.
+
+For the `.env` example above, you can check this without printing any values:
+
+```python
+import os
+from dotenv import dotenv_values, load_dotenv
+
+already_set = "ROOT_URL" in os.environ
+config = dotenv_values(".env")
+load_dotenv(".env")
+print("ROOT_URL was already set:", already_set)
+print("ROOT_URL matches the file:", os.getenv("ROOT_URL") == config["ROOT_URL"])
+```
+
+If the file should take precedence for all its variables, use
+`load_dotenv(override=True)`. To use just the expanded URL without changing
+the environment, read `config["ROOT_URL"]` directly.
+
 ## Related Projects
 
 - [environs](https://github.com/sloria/environs)

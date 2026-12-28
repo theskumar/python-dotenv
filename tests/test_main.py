@@ -817,6 +817,18 @@ def test_load_dotenv_redefine_var_used_in_file_with_override(dotenv_path):
     assert os.environ == {"a": "b", "d": "b"}
 
 
+@mock.patch.dict(os.environ, {"ROOT_URL": "${DOMAIN}/app"}, clear=True)
+def test_interpolation_does_not_rewrite_inherited_values(dotenv_path):
+    dotenv_path.write_text("DOMAIN=example.org\nROOT_URL=${DOMAIN}/app")
+
+    dotenv.load_dotenv(dotenv_path)
+    assert os.environ["ROOT_URL"] == "${DOMAIN}/app"
+    assert dotenv.dotenv_values(dotenv_path)["ROOT_URL"] == "example.org/app"
+
+    dotenv.load_dotenv(dotenv_path, override=True)
+    assert os.environ["ROOT_URL"] == "example.org/app"
+
+
 @pytest.mark.skipif(
     sys.platform == "win32", reason="This test assumes case-sensitive variable names"
 )
