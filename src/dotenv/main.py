@@ -80,22 +80,30 @@ class DotEnv:
         if self._dict is not None:
             return self._dict
 
-        raw_values = self.parse()
+        raw_values = self._parse_with_quote_info()
 
         if self.interpolate:
             self._dict = OrderedDict(
                 resolve_variables(raw_values, override=self.override)
             )
         else:
-            self._dict = OrderedDict(raw_values)
+            self._dict = OrderedDict(
+                (key, value) for key, value, _single_quoted in raw_values
+            )
 
         return self._dict
 
     def parse(self) -> Iterator[Tuple[str, Optional[str]]]:
+        for key, value, _single_quoted in self._parse_with_quote_info():
+            yield key, value
+
+    def _parse_with_quote_info(
+        self,
+    ) -> Iterator[Tuple[str, Optional[str], bool]]:
         with self._get_stream() as stream:
             for mapping in with_warn_for_invalid_lines(parse_stream(stream)):
                 if mapping.key is not None:
-                    yield mapping.key, mapping.value
+                    yield mapping.key, mapping.value, mapping.single_quoted
 
     def set_as_environment_variables(self) -> bool:
         """
@@ -333,14 +341,22 @@ def unset_key(
 
 
 def resolve_variables(
-    values: Iterable[Tuple[str, Optional[str]]],
+    values: Iterable[Union[Tuple[str, Optional[str]], Tuple[str, Optional[str], bool]]],
     override: bool,
 ) -> Mapping[str, Optional[str]]:
     new_values: Dict[str, Optional[str]] = {}
     env: Optional[Mapping[str, Optional[str]]] = None
 
-    for name, value in values:
-        if value is not None and "${" in value:
+    for item in values:
+        # Accept the historical 2-tuple form as well as the 3-tuple form
+        # carrying the single-quoted flag, so existing callers don't break.
+        if len(item) == 2:
+            name, value = item
+            single_quoted = False
+        else:
+            name, value, single_quoted = item
+        # Single-quoted values are literal: no variable expansion.
+        if value is not None and not single_quoted and "${" in value:
             if env is None:
                 # Copied once, and only if needed. It's a plain dict because
                 # `os.environ` lookups are case-insensitive on Windows.

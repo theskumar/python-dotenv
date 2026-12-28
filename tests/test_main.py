@@ -7,12 +7,13 @@ import subprocess
 import sys
 import textwrap
 import time
+from typing import List, Optional, Tuple, Union
 from unittest import mock
 
 import pytest
 
 import dotenv
-from dotenv.main import DotEnv
+from dotenv.main import DotEnv, resolve_variables
 
 
 def test_set_key_no_file(tmp_path):
@@ -72,6 +73,8 @@ def test_set_key(dotenv_path, before, key, value, expected, after):
         "a\\nb",
         "plain",
         "",
+        # set_key writes single-quoted, so this must read back unexpanded.
+        "hi ${GREETING}",
     ],
 )
 def test_set_key_round_trips(dotenv_path, value):
@@ -442,7 +445,9 @@ def test_empty_dotenv_dict_is_cached(tmp_path):
     dotenv_path.write_text("")
     dotenv_obj = DotEnv(dotenv_path)
 
-    with mock.patch.object(dotenv_obj, "parse", wraps=dotenv_obj.parse) as mock_parse:
+    with mock.patch.object(
+        dotenv_obj, "_parse_with_quote_info", wraps=dotenv_obj._parse_with_quote_info
+    ) as mock_parse:
         assert dotenv_obj.dict() == {}
         assert dotenv_obj.dict() == {}
 
@@ -897,7 +902,8 @@ def test_dotenv_values_file(dotenv_path):
         ({}, "a=${b:-d}", True, {"a": "d"}),
         # With quotes
         ({"b": "c"}, 'a="${b}"', True, {"a": "c"}),
-        ({"b": "c"}, "a='${b}'", True, {"a": "c"}),
+        # Single-quoted values are literal, as in Bash: no expansion.
+        ({"b": "c"}, "a='${b}'", True, {"a": "${b}"}),
         # With surrounding text
         ({"b": "c"}, "a=x${b}y", True, {"a": "xcy"}),
         # Self-referential
@@ -991,6 +997,23 @@ def test_resolve_variables_copies_environment_at_most_once(string, copies):
         dotenv.dotenv_values(stream=io.StringIO(string))
 
     assert environ.keys.call_count == copies
+
+
+def test_resolve_variables_accepts_two_and_three_tuples():
+    # 2-tuples are the historical form; 3-tuples carry the single-quoted
+    # flag. Both must work, including mixed in a single call.
+    # Uppercase B: environment variable names are case-insensitive on
+    # Windows, where a lowercase name would be stored uppercase.
+    values: List[Union[Tuple[str, Optional[str]], Tuple[str, Optional[str], bool]]] = [
+        ("a", "${B}"),
+        ("c", "${B}", False),
+        ("d", "${B}", True),
+    ]
+
+    with mock.patch.dict(os.environ, {"B": "env"}, clear=True):
+        result = resolve_variables(values, override=False)
+
+    assert result == {"a": "env", "c": "env", "d": "${B}"}
 
 
 @pytest.mark.parametrize("value", ["v", "${a0}"])

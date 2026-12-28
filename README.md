@@ -215,6 +215,8 @@ with the empty string.
 ### Variable expansion
 
 python-dotenv can interpolate variables using POSIX variable expansion.
+As in Bash, expansion happens in unquoted and double-quoted values, but not
+in single-quoted values, which are taken literally.
 
 With `load_dotenv(override=True)` or `dotenv_values()`, the value of a variable
 is the first of the values defined in the following list:
