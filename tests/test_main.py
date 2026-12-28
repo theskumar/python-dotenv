@@ -834,14 +834,16 @@ def test_load_dotenv_string_io_utf_8():
 def test_load_dotenv_skips_key_that_cannot_be_set():
     # A quoted key may contain `=`, which `os.environ` rejects. It must
     # not stop the variables around it from being loaded.
-    stream = io.StringIO("a=b\n'c=d'=e\nf=g\n")
+    # Uppercase keys: Windows uppercases os.environ keys, so lowercase
+    # keys would come back as {"A": "b", "F": "g"} there.
+    stream = io.StringIO("A=b\n'c=d'=e\nF=g\n")
     logger = logging.getLogger("dotenv.main")
 
     with mock.patch.object(logger, "warning") as mock_warning:
         result = dotenv.load_dotenv(stream=stream)
 
     assert result is True
-    assert os.environ == {"a": "b", "f": "g"}
+    assert os.environ == {"A": "b", "F": "g"}
     mock_warning.assert_called_once_with(
         "python-dotenv could not set environment variable %r.", "c=d"
     )
