@@ -108,7 +108,17 @@ class DotEnv:
             if k in os.environ and not self.override:
                 continue
             if v is not None:
-                os.environ[k] = v
+                try:
+                    os.environ[k] = v
+                except (ValueError, OSError):
+                    # A quoted key can contain characters (e.g. `=`) that
+                    # cannot be set in the environment. Warn and keep
+                    # loading the remaining variables instead of failing
+                    # partway through.
+                    logger.warning(
+                        "python-dotenv could not set environment variable %r.",
+                        k,
+                    )
 
         return True
 
