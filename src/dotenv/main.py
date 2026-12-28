@@ -281,10 +281,12 @@ def set_key(
     ):
         mappings = list(with_warn_for_invalid_lines(parse_stream(source)))
 
-        # End the written line the way the file's lines already end, so that
-        # a file with CRLF line endings doesn't get an LF line, and vice versa.
-        # A file without line breaks gets the platform's default, as it did
-        # when the file was written in text mode.
+        # A replaced binding keeps its own line ending, so that a file with
+        # mixed line endings isn't changed elsewhere (a `\r` written in front
+        # of a following blank `\n` line would merge into `\r\n`). A new
+        # line, or a replaced binding without a line break, ends the way the
+        # file's lines already end. A file without line breaks gets the
+        # platform's default, as it did when the file was written in text mode.
         line_ending: str = os.linesep
         for mapping in mappings:
             found = _line_ending(mapping.original.string)
@@ -293,15 +295,17 @@ def set_key(
                 break
 
         if export:
-            line_out = f"export {key_to_set}={value_out}{line_ending}"
+            line_body = f"export {key_to_set}={value_out}"
         else:
-            line_out = f"{key_to_set}={value_out}{line_ending}"
+            line_body = f"{key_to_set}={value_out}"
+        line_out = f"{line_body}{line_ending}"
 
         replaced = False
         missing_newline = False
         for mapping in mappings:
             if mapping.key == key_to_set:
-                dest.write(line_out)
+                own = _line_ending(mapping.original.string)
+                dest.write(f"{line_body}{own if own is not None else line_ending}")
                 replaced = True
             else:
                 dest.write(mapping.original.string)

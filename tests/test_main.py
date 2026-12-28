@@ -123,6 +123,7 @@ def test_set_key_round_trips_line_breaks(dotenv_path, quote_mode, value):
         (b"a=b\nc=d\n", "a", "e", b"a='e'\nc=d\n"),
         (b"a=b\nc=d\n", "x", "y", b"a=b\nc=d\nx='y'\n"),
         (b"a=b\rc=d\r", "x", "y", b"a=b\rc=d\rx='y'\r"),
+        (b"a=b\r\nc=d", "c", "e", b"a=b\r\nc='e'\r\n"),
     ],
 )
 def test_set_key_keeps_line_endings(dotenv_path, before, key, value, after):
@@ -131,6 +132,27 @@ def test_set_key_keeps_line_endings(dotenv_path, before, key, value, after):
     dotenv.set_key(dotenv_path, key, value)
 
     assert dotenv_path.read_bytes() == after
+
+
+@pytest.mark.parametrize(
+    "before,key,after",
+    [
+        (b"A=1\rB=2\n\nC=3\n", "B", b"A=1\rB='updated'\n\nC=3\n"),
+        (b"A=1\nB=2\r\nC=3\r", "B", b"A=1\nB='updated'\r\nC=3\r"),
+        (b"A=1\r\nB=2\rC=3\n", "B", b"A=1\r\nB='updated'\rC=3\n"),
+        (b"A=1\rB=2\n\nC=3\n", "A", b"A='updated'\rB=2\n\nC=3\n"),
+        (b"A=1\rB=2\n", "X", b"A=1\rB=2\nX='updated'\r"),
+    ],
+)
+def test_set_key_keeps_line_endings_in_mixed_file(dotenv_path, before, key, after):
+    dotenv_path.write_bytes(before)
+
+    dotenv.set_key(dotenv_path, key, "updated")
+
+    assert dotenv_path.read_bytes() == after
+    expected = dotenv.dotenv_values(stream=io.StringIO(before.decode(), newline=""))
+    expected[key] = "updated"
+    assert dotenv.dotenv_values(dotenv_path) == expected
 
 
 def test_set_key_new_file_uses_platform_line_ending(dotenv_path):
