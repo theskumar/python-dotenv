@@ -830,6 +830,23 @@ def test_load_dotenv_string_io_utf_8():
     assert os.environ == {"a": "à"}
 
 
+@mock.patch.dict(os.environ, {}, clear=True)
+def test_load_dotenv_skips_key_that_cannot_be_set():
+    # A quoted key may contain `=`, which `os.environ` rejects. It must
+    # not stop the variables around it from being loaded.
+    stream = io.StringIO("a=b\n'c=d'=e\nf=g\n")
+    logger = logging.getLogger("dotenv.main")
+
+    with mock.patch.object(logger, "warning") as mock_warning:
+        result = dotenv.load_dotenv(stream=stream)
+
+    assert result is True
+    assert os.environ == {"a": "b", "f": "g"}
+    mock_warning.assert_called_once_with(
+        "python-dotenv could not set environment variable %r.", "c=d"
+    )
+
+
 @pytest.mark.skipif(
     sys.platform == "win32", reason="This test assumes case-sensitive variable names"
 )
