@@ -1,3 +1,4 @@
+import json
 import os
 import subprocess
 import sys
@@ -30,7 +31,7 @@ from tests.test_lib import check_process, run_dotenv
 def test_list(
     cli, dotenv_path, output_format: Optional[str], content: str, expected: str
 ):
-    dotenv_path.write_text(content + "\n")
+    dotenv_path.write_bytes(f"{content}\n".encode())
 
     args = ["--file", dotenv_path, "list"]
     if format is not None:
@@ -39,6 +40,15 @@ def test_list(
     result = cli.invoke(dotenv_cli, args)
 
     assert (result.exit_code, result.output) == (0, expected)
+
+
+def test_list_keeps_line_breaks_in_quoted_values(cli, dotenv_path):
+    dotenv_path.write_bytes(b"a='b\r\nc'\r\n")
+
+    result = cli.invoke(dotenv_cli, ["--file", dotenv_path, "list", "--format", "json"])
+
+    assert result.exit_code == 0, result.output
+    assert json.loads(result.output) == {"a": "b\r\nc"}
 
 
 # The payloads create MARKER if evaluated (GHSA-3f4c-pq79-c39p).

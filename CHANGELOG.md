@@ -26,6 +26,7 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - `find_dotenv` and the IPython `%dotenv` magic now expand a leading `~` in the file name by [@theskumar] in [#714]
 - `dotenv run` on Windows now looks up the command in `PATH`, including a `PATH` set in the `.env` file, so it uses the `python` of an activated virtual environment by [@bbc2] in [#742]
 - An invalid line ending in CRLF no longer produces an extra blank entry before the next line when parsing by [@CodingFeng101] in [#669]
+- `load_dotenv`, `dotenv_values`, `get_key` and the CLI no longer turn a `\r\n` or `\r` inside a quoted value into `\n`, and `set_key`/`unset_key` keep the file's existing line endings instead of rewriting them to the platform default by [@Cypher0110] in [#788]
 
 ### Security
 
@@ -489,6 +490,7 @@ os.PathLike]` instead of just `os.PathLike` (#347 by [@bbc2]).
 [#742]: https://github.com/theskumar/python-dotenv/pull/742
 [#744]: https://github.com/theskumar/python-dotenv/pull/744
 [#764]: https://github.com/theskumar/python-dotenv/pull/764
+[#788]: https://github.com/theskumar/python-dotenv/pull/788
 [#805]: https://github.com/theskumar/python-dotenv/pull/805
 [GHSA-3f4c-pq79-c39p]: https://github.com/theskumar/python-dotenv/security/advisories/GHSA-3f4c-pq79-c39p
 [790c5c0]: https://github.com/theskumar/python-dotenv/commit/790c5c02991100aa1bf41ee5330aca75edc51311
@@ -497,6 +499,7 @@ os.PathLike]` instead of just `os.PathLike` (#347 by [@bbc2]).
 
 [@23f3001135]: https://github.com/23f3001135
 [@CodingFeng101]: https://github.com/CodingFeng101
+[@Cypher0110]: https://github.com/Cypher0110
 [@EpicWink]: https://github.com/EpicWink
 [@Flimm]: https://github.com/Flimm
 [@MohammedAlkindi]: https://github.com/MohammedAlkindi
