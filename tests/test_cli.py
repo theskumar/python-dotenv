@@ -31,7 +31,7 @@ from tests.test_lib import check_process, run_dotenv
 def test_list(
     cli, dotenv_path, output_format: Optional[str], content: str, expected: str
 ):
-    dotenv_path.write_text(content + "\n")
+    dotenv_path.write_bytes(f"{content}\n".encode())
 
     args = ["--file", dotenv_path, "list"]
     if format is not None:
