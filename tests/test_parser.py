@@ -767,6 +767,8 @@ def test_parse_stream(test_input, expected):
 @pytest.mark.parametrize(
     "test_input,expected",
     [
+        ("a \t=#value", "#value"),
+        ("a \t=\t#comment", ""),
         ("a=b\u00a0#c", "b"),
         ("a=b \t #c #d", "b"),
         ("a=b#c  d", "b#c  d"),
