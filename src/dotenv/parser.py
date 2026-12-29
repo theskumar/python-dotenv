@@ -16,11 +16,11 @@ def make_regex(string: str, extra_flags: int = 0) -> Pattern[str]:
 
 
 _multiline_whitespace = make_regex(r"\s*", extra_flags=re.MULTILINE)
-_whitespace = make_regex(r"[^\S\r\n]*")
 _export = make_regex(r"(?:export[^\S\r\n]+)?")
 _single_quoted_key = make_regex(r"'([^']+)'")
 _unquoted_key = make_regex(r"([^=\#\s]+)")
-_equal_sign = make_regex(r"(=[^\S\r\n]*)")
+# Capture only the equals sign and following space, or "" for a bare key.
+_assignment = make_regex(r"[^\S\r\n]*((?:=[^\S\r\n]*)?)")
 # A backslash always escapes the character after it, so that an escaped
 # backslash (`\\`) is not mistaken for the start of an escaped quote.
 _single_quoted_value = make_regex(r"'((?:\\.|[^'\\])*)'", extra_flags=re.DOTALL)
@@ -28,8 +28,7 @@ _double_quoted_value = make_regex(r'"((?:\\.|[^"\\])*)"', extra_flags=re.DOTALL)
 _unquoted_value = make_regex(r"([^\r\n]*)")
 # The lookbehind only tries each run of whitespace once, from its first character.
 _inline_comment = make_regex(r"(?<!\s)\s+#.*")
-_comment = make_regex(r"(?:[^\S\r\n]*#[^\r\n]*)?")
-_end_of_line = make_regex(r"[^\S\r\n]*(?:\r\n|\n|\r|$)")
+_end_of_line = make_regex(r"[^\S\r\n]*(?:#[^\r\n]*)?(?:\r\n|\n|\r|$)")
 _rest_of_line = make_regex(r"[^\r\n]*(?:\r\n|\n|\r)?")
 _double_quote_escapes = make_regex(r"\\[\\'\"abfnrtv]")
 _single_quote_escapes = make_regex(r"\\[\\']")
@@ -162,9 +161,8 @@ def parse_binding(reader: Reader) -> Binding:
             )
         reader.read_regex(_export)
         key = parse_key(reader)
-        reader.read_regex(_whitespace)
-        if reader.peek(1) == "=":
-            (equal_sign,) = reader.read_regex(_equal_sign)
+        (equal_sign,) = reader.read_regex(_assignment)
+        if equal_sign:
             # If there is whitespace after `=` and the value starts with `#`,
             # the value is empty and the rest of the line is an inline comment
             # (e.g. `KEY= # comment`). Without whitespace (`KEY=#novalue`) the
@@ -175,7 +173,6 @@ def parse_binding(reader: Reader) -> Binding:
                 value = parse_value(reader)
         else:
             value = None
-        reader.read_regex(_comment)
         reader.read_regex(_end_of_line)
         return Binding(
             key=key,
