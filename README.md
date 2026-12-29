@@ -216,6 +216,19 @@ with the empty string.
 
 python-dotenv can interpolate variables using POSIX variable expansion.
 
+Entries are interpolated in file order. A reference to another key can use an
+already processed declaration or an existing environment variable, but not a
+later declaration in the same file. For example, assuming `DOMAIN` is not set
+in the environment:
+
+```dotenv
+URL=${DOMAIN:-localhost}/app
+DOMAIN=example.org
+```
+
+`dotenv_values()` returns `URL` as `localhost/app`. To use `example.org`,
+place the `DOMAIN` declaration before `URL`.
+
 With `load_dotenv(override=True)` or `dotenv_values()`, the value of a variable
 is the first of the values defined in the following list:
 
