@@ -211,9 +211,15 @@ def run(ctx: click.Context, override: bool, commandline: tuple[str, ...]) -> Non
         raise click.BadParameter(
             f"Invalid value for '-f' \"{file}\" does not exist.", ctx=ctx
         )
+    try:
+        values = DotEnv(file, override=override, encoding="utf-8").dict()
+    except UnicodeDecodeError:
+        print(f"Error reading env file {file!r}: expected UTF-8.", file=sys.stderr)
+        sys.exit(2)
+
     dotenv_as_dict = {
         k: v
-        for (k, v) in DotEnv(file, override=override, encoding="utf-8").dict().items()
+        for (k, v) in values.items()
         if v is not None and (override or k not in os.environ)
     }
 
