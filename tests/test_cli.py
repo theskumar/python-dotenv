@@ -504,6 +504,18 @@ def test_run_without_cmd(tmp_path):
     assert "Invalid value for '-f'" in result.stderr
 
 
+def test_run_with_invalid_utf8(tmp_path):
+    (tmp_path / "settings.env").write_bytes(b"NAME=\xff\n")
+
+    result = run_dotenv(
+        ["--file", "settings.env", "run", sys.executable, "-c", "print('ran')"],
+        cwd=tmp_path,
+    )
+
+    check_process(result, exit_code=2, stdout="")
+    assert result.stderr == "Error reading env file 'settings.env': expected UTF-8.\n"
+
+
 def test_run_with_invalid_cmd(dotenv_path, tmp_path):
     result = run_dotenv(
         ["--file", str(dotenv_path), "run", "i_do_not_exist"],
