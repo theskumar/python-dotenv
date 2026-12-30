@@ -85,6 +85,14 @@ def test_set_key_round_trips(dotenv_path, value):
     assert dotenv.get_key(dotenv_path, "b") == "sentinel"
 
 
+def test_set_key_preserves_preceding_blank_lines(dotenv_path):
+    dotenv_path.write_text("A=1\n\n \t\nB='old\nvalue'\nC=3\n")
+
+    dotenv.set_key(dotenv_path, "B", "new")
+
+    assert dotenv_path.read_text() == "A=1\n\n \t\nB='new'\nC=3\n"
+
+
 def test_set_key_encoding(dotenv_path):
     encoding = "latin-1"
 
@@ -459,6 +467,14 @@ def test_unset_with_value(dotenv_path):
     assert result == (True, "a")
     assert dotenv_path.read_text() == "c=d"
     mock_warning.assert_not_called()
+
+
+def test_unset_key_preserves_preceding_blank_lines(dotenv_path):
+    dotenv_path.write_text("A=1\n\n \t\n  B=2\nC=3\n")
+
+    dotenv.unset_key(dotenv_path, "B")
+
+    assert dotenv_path.read_text() == "A=1\n\n \t\nC=3\n"
 
 
 def test_unset_no_value(dotenv_path):

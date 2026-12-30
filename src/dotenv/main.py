@@ -223,6 +223,17 @@ def rewrite(
         raise error from None
 
 
+def _leading_blank_lines(text: str) -> str:
+    """Keep complete blank lines that the parser includes in the next binding."""
+    end = 0
+    for index, char in enumerate(text):
+        if not char.isspace():
+            break
+        if char in "\r\n":
+            end = index + 1
+    return text[:end]
+
+
 def set_key(
     dotenv_path: StrPath,
     key_to_set: str,
@@ -274,6 +285,7 @@ def set_key(
         missing_newline = False
         for mapping in with_warn_for_invalid_lines(parse_stream(source)):
             if mapping.key == key_to_set:
+                dest.write(_leading_blank_lines(mapping.original.string))
                 dest.write(line_out)
                 replaced = True
             else:
@@ -319,6 +331,7 @@ def unset_key(
     ):
         for mapping in with_warn_for_invalid_lines(parse_stream(source)):
             if mapping.key == key_to_unset:
+                dest.write(_leading_blank_lines(mapping.original.string))
                 removed = True
             else:
                 dest.write(mapping.original.string)
