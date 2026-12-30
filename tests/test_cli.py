@@ -568,3 +568,23 @@ def test_run_with_dotenv_and_command_flags(dotenv_path, tmp_path):
 
     check_process(result, exit_code=0)
     assert result.stdout.strip().startswith("dotenv, version")
+
+
+@pytest.mark.parametrize(
+    "args, expected",
+    [
+        (["get", "COLOR"], "{value}"),
+        (["set", "COLOR", "\x1b[31mred\x1b[0m"], "COLOR={value}"),
+        (["list"], "COLOR={value}"),
+        (["list", "--format", "shell"], "COLOR='{value}'"),
+        (["list", "--format", "export"], "export COLOR='{value}'"),
+    ],
+)
+def test_redirected_output_preserves_ansi_sequences(cli, dotenv_path, args, expected):
+    value = "\x1b[31mred\x1b[0m"
+    dotenv_path.write_text(f"COLOR='{value}'\n")
+
+    result = cli.invoke(dotenv_cli, ["--file", str(dotenv_path), *args])
+
+    assert result.exit_code == 0
+    assert result.output == expected.format(value=value) + "\n"
