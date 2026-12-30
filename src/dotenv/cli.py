@@ -122,7 +122,7 @@ def list_values(ctx: click.Context, output_format: str) -> None:
                     )
                     continue
                 v = shlex.quote(v)
-            click.echo(f"{prefix}{k}={v}")
+            click.echo(f"{prefix}{k}={v}", color=True)
 
 
 @cli.command(name="set")
@@ -146,7 +146,7 @@ def set_value(ctx: click.Context, key: Any, value: Any) -> None:
         print(f"Error writing env file: {exc}", file=sys.stderr)
         sys.exit(2)
     if success:
-        click.echo(f"{key}={value}")
+        click.echo(f"{key}={value}", color=True)
     else:
         sys.exit(1)
 
@@ -164,7 +164,7 @@ def get(ctx: click.Context, key: Any) -> None:
     # Empty strings are valid values; only missing keys / bare keys (None) fail.
     if key not in values or values[key] is None:
         sys.exit(1)
-    click.echo(values[key])
+    click.echo(values[key], color=True)
 
 
 @cli.command()
