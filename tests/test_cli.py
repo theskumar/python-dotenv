@@ -501,7 +501,7 @@ def test_run_without_cmd(tmp_path):
     result = run_dotenv(["run"], cwd=tmp_path)
 
     check_process(result, exit_code=2)
-    assert "Invalid value for '-f'" in result.stderr
+    assert "Error: Invalid value for '-f':" in result.stderr
 
 
 def test_run_with_invalid_cmd(dotenv_path, tmp_path):
@@ -522,7 +522,7 @@ def test_run_with_env_missing_and_invalid_cmd(tmp_path):
     result = run_dotenv(["run", "i_do_not_exist"], cwd=tmp_path)
 
     check_process(result, exit_code=2)
-    assert "Invalid value for '-f'" in result.stderr
+    assert "Error: Invalid value for '-f':" in result.stderr
 
 
 def test_run_with_version(tmp_path):

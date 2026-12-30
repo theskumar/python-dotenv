@@ -208,9 +208,7 @@ def run(ctx: click.Context, override: bool, commandline: tuple[str, ...]) -> Non
     """Run command with environment variables present."""
     file = ctx.obj["FILE"]
     if not os.path.isfile(file):
-        raise click.BadParameter(
-            f"Invalid value for '-f' \"{file}\" does not exist.", ctx=ctx
-        )
+        raise click.BadParameter(f'"{file}" does not exist.', ctx=ctx, param_hint="'-f'")
     dotenv_as_dict = {
         k: v
         for (k, v) in DotEnv(file, override=override, encoding="utf-8").dict().items()
