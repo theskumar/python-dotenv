@@ -209,7 +209,7 @@ def run(ctx: click.Context, override: bool, commandline: tuple[str, ...]) -> Non
     file = ctx.obj["FILE"]
     if not os.path.isfile(file):
         raise click.BadParameter(
-            f"Invalid value for '-f' \"{file}\" does not exist.", ctx=ctx
+            f'"{file}" does not exist.', ctx=ctx, param_hint="'-f'"
         )
     dotenv_as_dict = {
         k: v
