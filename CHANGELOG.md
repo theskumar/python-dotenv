@@ -7,6 +7,10 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Fixed
+
+- Reading a `.env` file no longer rewrites a carriage return inside a value to `\n`, so a value written by `set_key` round-trips byte-for-byte and reading a path agrees with reading the same bytes from a stream by [@Sreekant13] in [#724]
+
 ## [1.2.5] - 2026-12-26
 
 ### Added
@@ -486,6 +490,7 @@ os.PathLike]` instead of just `os.PathLike` (#347 by [@bbc2]).
 [#706]: https://github.com/theskumar/python-dotenv/pull/706
 [#711]: https://github.com/theskumar/python-dotenv/pull/711
 [#714]: https://github.com/theskumar/python-dotenv/pull/714
+[#724]: https://github.com/theskumar/python-dotenv/pull/724
 [#742]: https://github.com/theskumar/python-dotenv/pull/742
 [#744]: https://github.com/theskumar/python-dotenv/pull/744
 [#764]: https://github.com/theskumar/python-dotenv/pull/764
@@ -546,6 +551,7 @@ os.PathLike]` instead of just `os.PathLike` (#347 by [@bbc2]).
 [@sammck]: https://github.com/sammck
 [@samwyma]: https://github.com/samwyma
 [@ShamikOfficial]: https://github.com/ShamikOfficial
+[@Sreekant13]: https://github.com/Sreekant13
 [@sidharth-sudhir]: https://github.com/sidharth-sudhir
 [@snobu]: https://github.com/snobu
 [@techalchemy]: https://github.com/techalchemy
