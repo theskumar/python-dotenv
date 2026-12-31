@@ -102,6 +102,17 @@ config = {
 }
 ```
 
+### Why does my environment variable still contain quotes?
+
+For a line like `COLOR="blue"` in `.env`, `dotenv_values(".env")["COLOR"]`
+returns `blue` without the surrounding quotes. If another tool (for example,
+a container launcher) has already set `COLOR` to the literal value `"blue"`,
+`load_dotenv()` leaves that value unchanged by default.
+
+To check which value you are using, compare `os.getenv("COLOR")` with
+`dotenv_values(".env")["COLOR"]`. Use `load_dotenv(".env", override=True)`
+only if you want the file to take precedence for all keys it sets.
+
 ### Parse configuration as a stream
 
 `load_dotenv` and `dotenv_values` accept [streams][python_streams] via their
