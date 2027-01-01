@@ -3,6 +3,7 @@ import subprocess
 import sys
 from pathlib import Path
 from typing import Optional
+from unittest import mock
 
 import pytest
 
@@ -39,6 +40,35 @@ def test_list(
     result = cli.invoke(dotenv_cli, args)
 
     assert (result.exit_code, result.output) == (0, expected)
+
+
+def test_list_utf8_file(cli, tmp_path):
+    dotenv_path = tmp_path / ".env"
+    dotenv_path.write_text(
+        "GREETING=café\n",
+        encoding="utf-8",
+    )
+
+    result = cli.invoke(
+        dotenv_cli,
+        ["--file", str(dotenv_path), "list"],
+    )
+
+    assert (result.exit_code, result.output) == (
+        0,
+        "GREETING=café\n",
+    )
+
+
+def test_stream_file_uses_utf8_encoding(tmp_path):
+    dotenv_path = tmp_path / ".env"
+    mocked_open = mock.mock_open(read_data="GREETING=café\n")
+
+    with mock.patch("dotenv.cli.open", mocked_open):
+        with dotenv.cli.stream_file(dotenv_path) as stream:
+            assert stream.read() == "GREETING=café\n"
+
+    mocked_open.assert_called_once_with(dotenv_path, encoding="utf-8")
 
 
 # The payloads create MARKER if evaluated (GHSA-3f4c-pq79-c39p).
@@ -157,6 +187,21 @@ def test_get_existing_value(cli, dotenv_path):
     result = cli.invoke(dotenv_cli, ["--file", dotenv_path, "get", "a"])
 
     assert (result.exit_code, result.output) == (0, "b\n")
+
+
+def test_get_utf8_value(cli, tmp_path):
+    dotenv_path = tmp_path / ".env"
+    dotenv_path.write_text(
+        "GREETING=café\n",
+        encoding="utf-8",
+    )
+
+    result = cli.invoke(
+        dotenv_cli,
+        ["--file", str(dotenv_path), "get", "GREETING"],
+    )
+
+    assert (result.exit_code, result.output) == (0, "café\n")
 
 
 def test_get_empty_string_value(cli, dotenv_path):
