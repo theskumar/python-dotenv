@@ -42,19 +42,21 @@ def test_list(
     assert (result.exit_code, result.output) == (0, expected)
 
 
-def test_list_utf8_file(tmp_path):
+def test_list_utf8_file(cli, tmp_path):
     dotenv_path = tmp_path / ".env"
     dotenv_path.write_text(
         "GREETING=café\n",
         encoding="utf-8",
     )
 
-    result = run_dotenv(["--file", str(dotenv_path), "list"])
+    result = cli.invoke(
+        dotenv_cli,
+        ["--file", str(dotenv_path), "list"],
+    )
 
-    check_process(
-        result,
-        exit_code=0,
-        stdout="GREETING=café\n",
+    assert (result.exit_code, result.output) == (
+        0,
+        "GREETING=café\n",
     )
 
 
@@ -67,6 +69,8 @@ def test_stream_file_uses_utf8_encoding(tmp_path):
             assert stream.read() == "GREETING=café\n"
 
     mocked_open.assert_called_once_with(dotenv_path, encoding="utf-8")
+
+
 # The payloads create MARKER if evaluated (GHSA-3f4c-pq79-c39p).
 INVALID_SHELL_KEYS = [
     pytest.param("'A\nB=1; touch MARKER; #'", id="newline-poc"),
@@ -185,18 +189,19 @@ def test_get_existing_value(cli, dotenv_path):
     assert (result.exit_code, result.output) == (0, "b\n")
 
 
-def test_get_utf8_value(tmp_path):
+def test_get_utf8_value(cli, tmp_path):
     dotenv_path = tmp_path / ".env"
     dotenv_path.write_text(
         "GREETING=café\n",
         encoding="utf-8",
     )
 
-    result = run_dotenv(
-        ["--file", str(dotenv_path), "get", "GREETING"]
+    result = cli.invoke(
+        dotenv_cli,
+        ["--file", str(dotenv_path), "get", "GREETING"],
     )
 
-    check_process(result, exit_code=0, stdout="café\n")
+    assert (result.exit_code, result.output) == (0, "café\n")
 
 
 def test_get_empty_string_value(cli, dotenv_path):
