@@ -2,7 +2,7 @@ import re
 from abc import ABCMeta, abstractmethod
 from typing import Iterator, Mapping, Optional, Pattern
 
-_name_end: Pattern[str] = re.compile(r"[}:]")
+_name_end: Pattern[str] = re.compile(r"[}:-]")
 
 
 class Atom(metaclass=ABCMeta):
@@ -36,30 +36,43 @@ class Literal(Atom):
 
 
 class Variable(Atom):
-    def __init__(self, name: str, default: Optional[str]) -> None:
+    """
+    A reference to a variable: `${name}`, `${name:-default}` or `${name-default}`.
+
+    As in POSIX, the default is used if the variable is unset or, with a colon, empty.
+    """
+
+    def __init__(self, name: str, default: Optional[str], colon: bool = True) -> None:
         self.name = name
         self.default = default
+        self.colon = colon
 
     def __repr__(self) -> str:
-        return f"Variable(name={self.name}, default={self.default})"
+        return f"Variable(name={self.name}, default={self.default}, colon={self.colon})"
 
     def __eq__(self, other: object) -> bool:
         if not isinstance(other, self.__class__):
             return NotImplemented
-        return (self.name, self.default) == (other.name, other.default)
+        return (self.name, self.default, self.colon) == (
+            other.name,
+            other.default,
+            other.colon,
+        )
 
     def __hash__(self) -> int:
-        return hash((self.__class__, self.name, self.default))
+        return hash((self.__class__, self.name, self.default, self.colon))
 
     def resolve(self, env: Mapping[str, Optional[str]]) -> str:
-        default = self.default if self.default is not None else ""
-        result = env.get(self.name, default)
-        return result if result is not None else ""
+        value = env.get(self.name)
+        if value is None or (self.colon and not value):
+            return self.default or ""
+        return value
 
 
 def parse_variables(value: str) -> Iterator[Atom]:
     """
-    Split a value into literals and `${name}` or `${name:-default}` variables.
+    Split a value into literals and variables: `${name}`, `${name:-default}` or
+    `${name-default}`.
 
     This scans the value once, which is faster than searching with a regex.
     """
@@ -78,13 +91,15 @@ def parse_variables(value: str) -> Iterator[Atom]:
         end = name_end.start()
         name = value[start + 2 : end]
         default: Optional[str] = None
+        colon = True
 
-        if value[end] == ":":
-            if not value.startswith(":-", end):
+        if value[end] != "}":
+            colon = value[end] == ":"
+            if colon and not value.startswith(":-", end):
                 # Any other `${` before this colon would fail here too.
                 search_from = end
                 continue
-            default_start = end + 2
+            default_start = end + (2 if colon else 1)
             end = value.find("}", default_start)
             if end == -1:
                 break
@@ -93,7 +108,7 @@ def parse_variables(value: str) -> Iterator[Atom]:
         if start > cursor:
             yield Literal(value=value[cursor:start])
 
-        yield Variable(name=name, default=default)
+        yield Variable(name=name, default=default, colon=colon)
         cursor = search_from = end + 1
 
     if cursor < len(value):

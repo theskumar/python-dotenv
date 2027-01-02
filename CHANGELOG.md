@@ -7,6 +7,19 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- Support `${NAME-default}`, which expands to the default only if `NAME` is unset and, unlike `${NAME:-default}`, keeps an empty value, by [@theskumar] in [#804], building on [#778] by [@jkomalleyjr] ([#772])
+
+### Changed
+
+- **Breaking:** `${NAME:-default}` now expands to the default when `NAME` is empty, as in POSIX shells, instead of to an empty string, by [@theskumar] in [#804], building on [#684] by [@ckarnell] and [#728] by [@TheNetherWatcher] ([#715]). Use `${NAME-default}` to keep it empty
+- **Breaking:** A hyphen in `${...}` now always ends the name of the variable, as in POSIX shells, by [@theskumar] in [#804] ([#772]). If `MY-VAR=x` is defined in the `.env` file or the environment, `${MY-VAR}` no longer expands to `x` but to the value of `MY`, or to `VAR` if `MY` is unset. Likewise, the default in `${MY-VAR:-default}` is now `VAR:-default`
+
+### Fixed
+
+- A variable listed in the `.env` file without a value (`NAME`) no longer hides the default or the value from the environment when another variable refers to it, by [@theskumar] in [#804] ([#750])
+
 ## [1.2.5] - 2026-12-26
 
 ### Added
@@ -480,15 +493,22 @@ os.PathLike]` instead of just `os.PathLike` (#347 by [@bbc2]).
 [#663]: https://github.com/theskumar/python-dotenv/pull/663
 [#669]: https://github.com/theskumar/python-dotenv/pull/669
 [#680]: https://github.com/theskumar/python-dotenv/pull/680
+[#684]: https://github.com/theskumar/python-dotenv/pull/684
 [#686]: https://github.com/theskumar/python-dotenv/pull/686
 [#698]: https://github.com/theskumar/python-dotenv/pull/698
 [#700]: https://github.com/theskumar/python-dotenv/pull/700
 [#706]: https://github.com/theskumar/python-dotenv/pull/706
 [#711]: https://github.com/theskumar/python-dotenv/pull/711
 [#714]: https://github.com/theskumar/python-dotenv/pull/714
+[#715]: https://github.com/theskumar/python-dotenv/issues/715
+[#728]: https://github.com/theskumar/python-dotenv/pull/728
 [#742]: https://github.com/theskumar/python-dotenv/pull/742
 [#744]: https://github.com/theskumar/python-dotenv/pull/744
+[#750]: https://github.com/theskumar/python-dotenv/issues/750
 [#764]: https://github.com/theskumar/python-dotenv/pull/764
+[#772]: https://github.com/theskumar/python-dotenv/issues/772
+[#778]: https://github.com/theskumar/python-dotenv/pull/778
+[#804]: https://github.com/theskumar/python-dotenv/pull/804
 [#805]: https://github.com/theskumar/python-dotenv/pull/805
 [GHSA-3f4c-pq79-c39p]: https://github.com/theskumar/python-dotenv/security/advisories/GHSA-3f4c-pq79-c39p
 [790c5c0]: https://github.com/theskumar/python-dotenv/commit/790c5c02991100aa1bf41ee5330aca75edc51311
@@ -505,6 +525,7 @@ os.PathLike]` instead of just `os.PathLike` (#347 by [@bbc2]).
 [@Qwerty-133]: https://github.com/Qwerty-133
 [@ReinerBRO]: https://github.com/ReinerBRO
 [@ROTl24]: https://github.com/ROTl24
+[@TheNetherWatcher]: https://github.com/TheNetherWatcher
 [@alanjds]: https://github.com/alanjds
 [@altendky]: https://github.com/altendky
 [@andrewsmith]: https://github.com/andrewsmith
@@ -512,6 +533,7 @@ os.PathLike]` instead of just `os.PathLike` (#347 by [@bbc2]).
 [@bbc2]: https://github.com/bbc2
 [@befeleme]: https://github.com/befeleme
 [@cjauvin]: https://github.com/cjauvin
+[@ckarnell]: https://github.com/ckarnell
 [@dchaudhari7177]: https://github.com/dchaudhari7177
 [@eaf]: https://github.com/eaf
 [@earlbread]: https://github.com/earlbread
@@ -532,6 +554,7 @@ os.PathLike]` instead of just `os.PathLike` (#347 by [@bbc2]).
 [@jankislinger]: https://github.com/jankislinger
 [@janmrow]: https://github.com/janmrow
 [@jctanner]: https://github.com/jctanner
+[@jkomalleyjr]: https://github.com/jkomalleyjr
 [@kurtmckee]: https://github.com/kurtmckee
 [@larsks]: https://github.com/larsks
 [@lsmith77]: https://github.com/lsmith77

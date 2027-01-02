@@ -895,6 +895,18 @@ def test_dotenv_values_file(dotenv_path):
         # Undefined
         ({}, "a=${b}", True, {"a": ""}),
         ({}, "a=${b:-d}", True, {"a": "d"}),
+        # Empty
+        ({"b": ""}, "a=${b}", True, {"a": ""}),
+        ({"b": ""}, "a=${b:-d}", True, {"a": "d"}),
+        ({"b": ""}, "a=${b:-}", True, {"a": ""}),
+        ({}, "b=\na=${b}", True, {"a": "", "b": ""}),
+        ({}, "b=\na=${b:-d}", True, {"a": "d", "b": ""}),
+        ({"b": "c"}, "b=\na=${b:-d}", True, {"a": "d", "b": ""}),
+        # Declared in file without a value
+        ({}, "b\na=${b}", True, {"a": "", "b": None}),
+        ({}, "b\na=${b:-d}", True, {"a": "d", "b": None}),
+        ({"b": "c"}, "b\na=${b}", True, {"a": "c", "b": None}),
+        ({"b": "c"}, "b\na=${b:-d}", True, {"a": "c", "b": None}),
         # With quotes
         ({"b": "c"}, 'a="${b}"', True, {"a": "c"}),
         ({"b": "c"}, "a='${b}'", True, {"a": "c"}),
@@ -921,6 +933,51 @@ def test_dotenv_values_string_io(env, string, interpolate, expected):
         result = dotenv.dotenv_values(stream=stream, interpolate=interpolate)
 
         assert result == expected
+
+
+@pytest.mark.skipif(
+    sys.platform == "win32", reason="This test assumes case-sensitive variable names"
+)
+@pytest.mark.parametrize(
+    "env,string,override,expected",
+    [
+        # The value which takes precedence is empty
+        ({"b": ""}, "b=c\na=${b:-d}", False, {"a": "d", "b": ""}),
+        ({"b": ""}, "b=c\na=${b:-d}", True, {"a": "c", "b": "c"}),
+        ({"b": "c"}, "b=\na=${b:-d}", False, {"a": "c", "b": "c"}),
+        ({"b": "c"}, "b=\na=${b:-d}", True, {"a": "d", "b": ""}),
+        # Declared in file without a value
+        ({}, "b\na=${b:-d}", False, {"a": "d"}),
+        ({}, "b\na=${b:-d}", True, {"a": "d"}),
+        ({"b": "c"}, "b\na=${b:-d}", False, {"a": "c", "b": "c"}),
+        ({"b": "c"}, "b\na=${b:-d}", True, {"a": "c", "b": "c"}),
+        # Without a colon, the default is only used if the variable is unset
+        ({}, "a=${b-d}", False, {"a": "d"}),
+        ({}, "a=${b-d}", True, {"a": "d"}),
+        ({"b": "c"}, "a=${b-d}", True, {"a": "c", "b": "c"}),
+        ({"b": ""}, "b=c\na=${b-d}", False, {"a": "", "b": ""}),
+        ({"b": ""}, "b=c\na=${b-d}", True, {"a": "c", "b": "c"}),
+        ({"b": "c"}, "b=\na=${b-d}", True, {"a": "", "b": ""}),
+        ({}, "b\na=${b-d}", False, {"a": "d"}),
+        ({}, "b\na=${b-d}", True, {"a": "d"}),
+        ({"b": "c"}, "b\na=${b-d}", True, {"a": "c", "b": "c"}),
+        ({"b": ""}, "b\na=${b-d}", True, {"a": "", "b": ""}),
+        # The last definition in the file has no value
+        ({}, "b=c\nb\na=${b:-d}", True, {"a": "d"}),
+        ({"b": "e"}, "b=c\nb\na=${b:-d}", True, {"a": "e", "b": "e"}),
+        # The default can contain colons and hyphens
+        ({}, "a=${b-http://c-d:80/e}", True, {"a": "http://c-d:80/e"}),
+        ({}, 'a="${b-c # d}"', True, {"a": "c # d"}),
+        # Nested defaults are not supported
+        ({"c": "d"}, "a=${b-${c}}", True, {"a": "${c}", "c": "d"}),
+        ({"c": "d"}, "a=${b:-${c}}", True, {"a": "${c}", "c": "d"}),
+    ],
+)
+def test_load_dotenv_expansion_default(env, string, override, expected):
+    with mock.patch.dict(os.environ, env, clear=True):
+        dotenv.load_dotenv(stream=io.StringIO(string), override=override)
+
+        assert os.environ == expected
 
 
 def test_dotenv_values_file_stream(dotenv_path):
@@ -961,14 +1018,14 @@ def test_dotenv_interpolation_uses_earlier_values(override):
     assert result == {"a": "2", "b": "1", "c": "21"}
 
 
-@pytest.mark.parametrize("override,expected", [(True, ""), (False, "env")])
-def test_dotenv_interpolation_of_key_without_value(override, expected):
+@pytest.mark.parametrize("override", [True, False])
+def test_dotenv_interpolation_of_key_without_value(override):
     stream = io.StringIO("A\nB=${A}")
 
     with mock.patch.dict(os.environ, {"A": "env"}, clear=True):
         result = DotEnv(None, stream=stream, override=override).dict()
 
-    assert result == {"A": None, "B": expected}
+    assert result == {"A": None, "B": "env"}
 
 
 @pytest.mark.skipif(sys.platform != "win32", reason="Windows only")
