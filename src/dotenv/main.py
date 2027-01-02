@@ -38,6 +38,22 @@ def with_warn_for_invalid_lines(mappings: Iterator[Binding]) -> Iterator[Binding
         yield mapping
 
 
+def _decrypt_age(path: StrPath, encoding: Optional[str]) -> str:
+    """Decrypt `path` in memory, using the `age` command-line tool."""
+    import subprocess  # Only needed for encrypted files.
+
+    identity = os.path.expanduser(
+        os.environ.get("PYTHON_DOTENV_AGE_IDENTITY", "~/.config/age/keys.txt")
+    )
+    command = ["age", "--decrypt", "--identity", identity, "--", os.fspath(path)]
+    result = subprocess.run(command, capture_output=True, text=True, encoding=encoding)
+    if result.returncode != 0:
+        raise ValueError(
+            f"Could not decrypt {path} with identity {identity}\n{result.stderr}"
+        )
+    return result.stdout
+
+
 class DotEnv:
     def __init__(
         self,
@@ -63,6 +79,9 @@ class DotEnv:
     @contextmanager
     def _get_stream(self) -> Iterator[IO[str]]:
         if self.dotenv_path and _is_file_or_fifo(self.dotenv_path):
+            if os.fspath(self.dotenv_path).endswith(".age"):
+                yield io.StringIO(_decrypt_age(self.dotenv_path, self.encoding))
+                return
             with open(self.dotenv_path, encoding=self.encoding) as stream:
                 yield stream
         elif self.stream is not None:
@@ -168,6 +187,9 @@ def rewrite(
 
     if follow_symlinks:
         path = os.path.realpath(path)
+
+    if os.fspath(path).endswith(".age"):
+        raise io.UnsupportedOperation(f"{path} is encrypted and can't be modified")
 
     try:
         source: IO[str] = open(path, encoding=encoding)

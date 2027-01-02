@@ -7,6 +7,10 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- Load `.env` files encrypted with [age](https://age-encryption.org), such as `.env.age`
+
 ## [1.2.5] - 2026-12-26
 
 ### Added

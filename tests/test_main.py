@@ -85,6 +85,18 @@ def test_set_key_round_trips(dotenv_path, value):
     assert dotenv.get_key(dotenv_path, "b") == "sentinel"
 
 
+def test_set_key_and_unset_key_refuse_age_files(tmp_path):
+    path = tmp_path / ".env.age"
+    path.write_text("a=b\n")
+
+    with pytest.raises(OSError, match="encrypted"):
+        dotenv.set_key(path, "a", "secret")
+    with pytest.raises(OSError, match="encrypted"):
+        dotenv.unset_key(path, "a")
+
+    assert path.read_text() == "a=b\n"
+
+
 def test_set_key_encoding(dotenv_path):
     encoding = "latin-1"
 
