@@ -139,6 +139,19 @@ Optional flags:
 - `-o` to override existing variables.
 - `-v` for increased verbosity.
 
+### Load an encrypted .env file
+
+Files ending in `.age` are decrypted in memory with [age](https://age-encryption.org),
+which has to be installed:
+
+```python
+load_dotenv(BASE_DIR / ".env.age")
+```
+
+The identity (private key) is read from `~/.config/age/keys.txt`, or from the path in
+`PYTHON_DOTENV_AGE_IDENTITY`. If decryption fails, a `ValueError` is raised. Encrypted
+files are read-only: `set_key` and `unset_key` refuse to modify them.
+
 ### Disable load_dotenv
 
 Set `PYTHON_DOTENV_DISABLED=1` to disable `load_dotenv()` from loading .env
